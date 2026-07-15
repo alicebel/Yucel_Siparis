@@ -9,6 +9,7 @@ program
 
 uses
   uniGUIISAPI,
+  Data.DB,
   Forms,
   ServerModule in 'ServerModule.pas' {UniServerModule: TUniGUIServerModule},
   MainModule in 'MainModule.pas' {UniMainModule: TUniGUIMainModule},
@@ -38,6 +39,7 @@ uses
   MaliyetTriggerGuncelleU in 'MaliyetTriggerGuncelleU.pas' {frmMaliyetTriggerGuncelle: TUniForm},
   CariListesiU in 'CariListesiU.pas' {frmCariListesi: TUniForm},
   CrmSchemaU in 'CrmSchemaU.pas',
+  CrmMailU in 'CrmMailU.pas',
   CrmMapsConfigU in 'CrmMapsConfigU.pas',
   CrmRotaGeoU in 'CrmRotaGeoU.pas',
   CrmRotaGorevU in 'CrmRotaGorevU.pas',
@@ -80,6 +82,8 @@ uses
   CrmAktiviteTarihceU in 'CrmAktiviteTarihceU.pas' {frmCrmAktiviteTarihce: TUniForm},
   CrmRotaKmRaporU in 'CrmRotaKmRaporU.pas' {frmCrmRotaKmRapor: TUniForm},
   CrmPersonelPerformansRaporU in 'CrmPersonelPerformansRaporU.pas' {frmCrmPersonelPerformansRapor: TUniForm},
+  CrmGunlukIstatistikU in 'CrmGunlukIstatistikU.pas',
+  CrmGunlukOzetU in 'CrmGunlukOzetU.pas' {frmCrmGunlukOzet: TUniForm},
   CrmPotSecU in 'CrmPotSecU.pas' {frmCrmPotSec: TUniForm};
 
 {$R *.res}

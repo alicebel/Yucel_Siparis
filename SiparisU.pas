@@ -238,7 +238,8 @@ implementation
 uses
   MainModule, uniGUIApplication, DMU, StokBulU, SiparisDMU, Main, Genel,
   NetsisEntegrasyon, DovizTLCevrimU, TmpU, StokCariDetayU,
-  SiparisSatirGuncelleU, SiparisListesiU;
+  SiparisSatirGuncelleU, SiparisListesiU, CrmIptalNedenU, CrmIptalCascadeU,
+  StrUtils;
 
 function frmSiparis: TfrmSiparis;
 begin
@@ -524,16 +525,19 @@ begin
 end;
 
 procedure TfrmSiparis.btnSilClick(Sender: TObject);
+var
+  NetsisNo: string;
 begin
-  if edNetsisSipNo.Text <> '' then
-    begin
-      UniMainModule.saHata.Show('Netsis e g?nderilen sipari? g?ncellenemez.');
-      Abort;
-    end else
-    begin
-      saSor.Show();
-    end;
-
+  if frmSiparisDM.qFisBaslik.Active and not frmSiparisDM.qFisBaslik.IsEmpty then
+    NetsisNo := Trim(frmSiparisDM.qFisBaslik.FieldByName('NetsisSiparisNo').AsString)
+  else
+    NetsisNo := Trim(edNetsisSipNo.Text);
+  if NetsisNo <> '' then
+  begin
+    UniMainModule.saHata.Show('Netsis e gonderilen siparis silinemez veya guncellenemez.');
+    Exit;
+  end;
+  saSor.Show();
 end;
 
 procedure TfrmSiparis.btnStokCariDetayClick(Sender: TObject);
@@ -881,13 +885,32 @@ end;
 
 procedure TfrmSiparis.saSorConfirm(Sender: TObject);
 var
-  FisNo: string;
+  FisNo, NetsisNo: string;
+  q: TUniQuery;
 begin
   FisNo := Trim(frmSiparisDM.qFisBaslik.FieldByName('FisNo').AsString);
   if FisNo = '' then
     FisNo := Trim(edFisNo.Text);
-  xUpdateTablo('DELETE FROM SIPARIS_DETAY WHERE FISNO =''' + FisNo + '''');
-  xUpdateTablo('DELETE FROM SIPARIS_BASLIK WHERE FISNO =''' + FisNo + '''');
+  NetsisNo := '';
+  if frmSiparisDM.qFisBaslik.Active and not frmSiparisDM.qFisBaslik.IsEmpty then
+    NetsisNo := Trim(frmSiparisDM.qFisBaslik.FieldByName('NetsisSiparisNo').AsString);
+  if NetsisNo <> '' then
+  begin
+    UniMainModule.saHata.Show('Netsis e gonderilen siparis silinemez.');
+    Exit;
+  end;
+  q := TUniQuery.Create(Self);
+  try
+    q.Connection := frmDM.conAsya;
+    q.SQL.Text := 'DELETE FROM SIPARIS_DETAY WHERE FISNO = :FIS';
+    q.ParamByName('FIS').AsString := FisNo;
+    q.ExecSQL;
+    q.SQL.Text := 'DELETE FROM SIPARIS_BASLIK WHERE FISNO = :FIS';
+    q.ParamByName('FIS').AsString := FisNo;
+    q.ExecSQL;
+  finally
+    q.Free;
+  end;
   saSilOk.Show;
 end;
 
@@ -917,7 +940,7 @@ begin
 //   SQL :=SQL+' AND DBO.TRK(CARI_ISIM) LIKE ''%' + edCariKod.Text + '%'' ';
 
    SQL := 'SELECT * FROM HV_CARI_LISTESI ';
-   SQL :=SQL+' WHERE DBO.TRK(CARI_ISIM) LIKE ''%' + edCariKod.Text + '%'' ';
+   SQL :=SQL+' WHERE ' + Genel.xTrkExpr(qCari.Connection, 'CARI_ISIM') + ' LIKE ''%' + edCariKod.Text + '%'' ';
 
    //   SQL :=SQL+' WHERE CARI_ISIM LIKE ''%' + edCariKod.Text + '%'' ';
 
@@ -1650,19 +1673,39 @@ end;
 procedure TfrmSiparis.saAcikKapaliSorConfirm(Sender: TObject);
 var
   q: TUniQuery;
-  FisNo: string;
+  FisNo, IptalNeden: string;
+  SiparisMi: Boolean;
 begin
   FisNo := Trim(frmSiparisDM.qFisBaslik.FieldByName('FisNo').AsString);
+  SiparisMi := Trim(frmSiparisDM.qFisBaslik.FieldByName('NetsisSiparisNo').AsString) <> '';
+  IptalNeden := '';
+  if FAcikKapaliKapat then
+  begin
+    if not TfrmCrmIptalNeden.Sor(
+      IfThen(SiparisMi, 'Siparis kapatma nedeni:', 'Teklif kapatma nedeni:'), IptalNeden) then
+      Exit;
+  end;
+
   q := TUniQuery.Create(Self);
   try
     q.Connection := frmDM.conAsya;
     q.SQL.Clear;
     if FAcikKapaliKapat then
-      q.SQL.Add('UPDATE SIPARIS_BASLIK SET AcikKapali = 1, AcikKapaliTarih = GETDATE() WHERE FisNo = :Fis')
+    begin
+      q.SQL.Add('UPDATE SIPARIS_BASLIK SET AcikKapali = 1, AcikKapaliTarih = GETDATE()');
+      if Trim(IptalNeden) <> '' then
+        q.SQL.Add(', IPTAL_NEDEN = :NEDEN');
+      q.SQL.Add(' WHERE FisNo = :Fis');
+    end
     else
-      q.SQL.Add('UPDATE SIPARIS_BASLIK SET AcikKapali = NULL, AcikKapaliTarih = NULL WHERE FisNo = :Fis');
+      q.SQL.Add('UPDATE SIPARIS_BASLIK SET AcikKapali = NULL, AcikKapaliTarih = NULL, IPTAL_NEDEN = NULL WHERE FisNo = :Fis');
     q.ParamByName('Fis').AsString := FisNo;
+    if FAcikKapaliKapat and (Trim(IptalNeden) <> '') then
+      q.ParamByName('NEDEN').AsString := Trim(IptalNeden);
     q.ExecSQL;
+
+    if FAcikKapaliKapat and (Trim(IptalNeden) <> '') then
+      CrmFisNoBagliKayitlariIptal(q, FisNo, Trim(IptalNeden), Tmp.xKullaniciID, SiparisMi);
   finally
     q.Free;
   end;

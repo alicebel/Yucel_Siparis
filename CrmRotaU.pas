@@ -10,7 +10,7 @@ uses
   uniEdit, uniMemo, uniButton, uniComboBox, uniDateTimePicker,
   uniBasicGrid, uniDBGrid, Data.DB, MemDS, DBAccess, Uni, uniMultiItem,
   uniDBLookupComboBox, uniListBox, CrmRotaMesafeU, uniSweetAlert, CrmRotaDurakSecU, CrmRotaGorevU,
-  uniDBComboBox;
+  CrmRotaPaylasU, uniDBComboBox;
 
 type
   TRotaDurakItem = class
@@ -42,7 +42,11 @@ type
     rootPanel: TUniPanel;
     panFooter: TUniPanel;
     btnKaydet: TUniButton;
+    btnOnayaGonder: TUniButton;
     btnRotaHarita: TUniButton;
+    btnGoogleMaps: TUniButton;
+    btnIcsTakvim: TUniButton;
+    panFooterSpacer: TUniPanel;
     btnKapat: TUniButton;
     panPersonel: TUniPanel;
     lblAtanan: TUniLabel;
@@ -111,6 +115,7 @@ type
     procedure UniFormDestroy(Sender: TObject);
     procedure UniFormShow(Sender: TObject);
     procedure btnKaydetClick(Sender: TObject);
+    procedure btnOnayaGonderClick(Sender: TObject);
     procedure btnKapatClick(Sender: TObject);
     procedure btnHarBasClick(Sender: TObject);
     procedure btnHarBitClick(Sender: TObject);
@@ -126,6 +131,8 @@ type
     procedure ZamanParamDegisti(Sender: TObject);
     procedure btnUyariYenileClick(Sender: TObject);
     procedure btnRotaHaritaClick(Sender: TObject);
+    procedure btnGoogleMapsClick(Sender: TObject);
+    procedure btnIcsTakvimClick(Sender: TObject);
     procedure btnMesafeHesaplaClick(Sender: TObject);
     procedure btnPersEkleClick(Sender: TObject);
     procedure btnPersSilClick(Sender: TObject);
@@ -190,6 +197,8 @@ type
     function GpsCoordEsit(const A, B: Double): Boolean;
     function GpsRecEsit(const ARec: TRotaSubeSablonRec; ABasLa, ABasLn, ABitLa, ABitLn: Double): Boolean;
     procedure DurumYetkiUygula;
+    function RotaKaydet(const ATargetDurum: string; const AShowMesaj: Boolean): Boolean;
+    function OnayaGonderHazir(out AMesaj: string): Boolean;
     procedure DurakSiraIslemBasla;
     procedure DurakSiraIslemBitir;
     procedure DuraklariYenidenSirala(const AOrder: TArray<Integer>);
@@ -214,13 +223,15 @@ type
     function ZamanPlaniOzet(const ASlots: TArray<TRotaZamanSlot>): string;
     procedure ZamanPlaniOnizleGoster;
     procedure ZamanPlaniOnaylandi(Sender: TObject);
+    procedure GorevIslemMaski(AGoster: Boolean);
     function GorevOlusturVeyaGuncelle(AIt: TRotaDurakItem; AAktTar: TDateTime;
-      APlanBit: TDateTime = 0): Int64;
+      APlanBit: TDateTime = 0; ASendAtamaMail: Boolean = True): Int64;
     function PersonelIdDizisi: TArray<Integer>;
     function TumDuraklarIcinGorevOlustur(AShowMesaj: Boolean): Integer;
     procedure OnaySonrasiGorevKontrol(const YeniDurum, OncekiDurum: string);
     function HaritaNoktaListesiJson: string;
     procedure RotayiHaritaGoster;
+    function DurakPaylasDizisi: TArray<TRotaPaylasDurak>;
     procedure KullanicilariAc;
     procedure PersonelListYukle;
     procedure PersonelKaydet;
@@ -242,7 +253,7 @@ uses
   ServerModule,
   uniGUIApplication, MainModule, DMU, TmpU, Main, Genel,
   CrmCariSecU, CrmPotSecU, CrmHaritaSecU, CrmRotaHaritaU, CrmRotaGeoU, CrmMapsConfigU,
-  CrmRotaZamanPlanU;
+  CrmRotaZamanPlanU, CrmMailU;
 
 const
   CRM_DEF_PINAR_ENLEM = 38.6249;
@@ -790,14 +801,15 @@ begin
     dtPlan.DateTime := Date
   else
     dtPlan.DateTime := qLoad.FieldByName('PLANLAMA_TARIHI').AsDateTime;
-  case IndexStr(UpperCase(Trim(qLoad.FieldByName('DURUM').AsString)), ['TASLAK', 'ONAYLI', 'IPTAL']) of
-    0: cbDurum.ItemIndex := 0;
-    1: cbDurum.ItemIndex := 1;
-    2: cbDurum.ItemIndex := 2;
+  case IndexStr(UpperCase(Trim(qLoad.FieldByName('DURUM').AsString)),
+    ['TASLAK', 'ONAY_BEKLIYOR', 'ONAYLI', 'IPTAL']) of
+    0: FKayitDurum := 'TASLAK';
+    1: FKayitDurum := 'ONAY_BEKLIYOR';
+    2: FKayitDurum := 'ONAYLI';
+    3: FKayitDurum := 'IPTAL';
   else
-    cbDurum.ItemIndex := 0;
+    FKayitDurum := 'TASLAK';
   end;
-  FKayitDurum := cbDurum.Items[cbDurum.ItemIndex];
   if (qLoad.FindField('GPSX') <> nil) and not qLoad.FieldByName('GPSX').IsNull then
     edBasEnlem.Text := FormatFloat('0.######', qLoad.FieldByName('GPSX').AsFloat, TFormatSettings.Invariant)
   else if qLoad.FieldByName('BASLANGIC_ENLEM').IsNull then
@@ -1546,6 +1558,7 @@ begin
   if cbDurum.Items.Count = 0 then
   begin
     cbDurum.Items.Add('TASLAK');
+    cbDurum.Items.Add('ONAY_BEKLIYOR');
     cbDurum.Items.Add('ONAYLI');
     cbDurum.Items.Add('IPTAL');
   end;
@@ -1567,40 +1580,298 @@ end;
 procedure TfrmCrmRotaPlan.DurumYetkiUygula;
 var
   CurDurum: string;
+  Idx: Integer;
 begin
+  CurDurum := Trim(FKayitDurum);
+  if CurDurum = '' then
+    CurDurum := 'TASLAK';
+
+  cbDurum.Items.Clear;
   if Tmp.xKullaniciAdmin = 1 then
   begin
-    if cbDurum.Items.Count < 3 then
-    begin
-      cbDurum.Items.Clear;
-      cbDurum.Items.Add('TASLAK');
-      cbDurum.Items.Add('ONAYLI');
-      cbDurum.Items.Add('IPTAL');
-    end;
+    cbDurum.Items.Add('TASLAK');
+    cbDurum.Items.Add('ONAY_BEKLIYOR');
+    cbDurum.Items.Add('ONAYLI');
+    cbDurum.Items.Add('IPTAL');
     cbDurum.Enabled := True;
-    Exit;
-  end;
-  CurDurum := FKayitDurum;
-  if CurDurum = '' then
-  begin
-    if (cbDurum.ItemIndex >= 0) and (cbDurum.ItemIndex < cbDurum.Items.Count) then
-      CurDurum := cbDurum.Items[cbDurum.ItemIndex]
+    btnKaydet.Caption := 'Kaydet';
+    btnKaydet.Visible := True;
+    btnKaydet.Enabled := True;
+    btnOnayaGonder.Visible := False;
+    Idx := cbDurum.Items.IndexOf(CurDurum);
+    if Idx >= 0 then
+      cbDurum.ItemIndex := Idx
     else
-      CurDurum := 'TASLAK';
-  end;
-  if SameText(CurDurum, 'ONAYLI') then
-  begin
-    cbDurum.Enabled := False;
+      cbDurum.ItemIndex := 0;
     Exit;
   end;
-  cbDurum.Items.Clear;
+
+  btnKaydet.Caption := 'Taslak kaydet';
+  btnOnayaGonder.Visible := True;
+  if SameText(CurDurum, 'ONAYLI') or SameText(CurDurum, 'ONAY_BEKLIYOR') or SameText(CurDurum, 'IPTAL') then
+  begin
+    cbDurum.Items.Add(CurDurum);
+    cbDurum.ItemIndex := 0;
+    cbDurum.Enabled := False;
+    btnKaydet.Enabled := False;
+    btnOnayaGonder.Enabled := False;
+    Exit;
+  end;
+
   cbDurum.Items.Add('TASLAK');
   cbDurum.Items.Add('IPTAL');
-  if SameText(CurDurum, 'IPTAL') then
-    cbDurum.ItemIndex := 1
-  else
-    cbDurum.ItemIndex := 0;
+  cbDurum.ItemIndex := 0;
   cbDurum.Enabled := True;
+  btnKaydet.Enabled := True;
+  btnOnayaGonder.Enabled := True;
+end;
+
+function TfrmCrmRotaPlan.OnayaGonderHazir(out AMesaj: string): Boolean;
+begin
+  Result := False;
+  AMesaj := '';
+  if SameText(FKayitDurum, 'ONAY_BEKLIYOR') then
+  begin
+    AMesaj := 'Bu rota zaten onay bekliyor.';
+    Exit;
+  end;
+  if SameText(FKayitDurum, 'ONAYLI') then
+  begin
+    AMesaj := 'Onaylanmis rota tekrar onaya gonderilemez.';
+    Exit;
+  end;
+  if SameText(FKayitDurum, 'IPTAL') then
+  begin
+    AMesaj := 'Iptal edilmis rota onaya gonderilemez.';
+    Exit;
+  end;
+  if Trim(edBaslik.Text) = '' then
+  begin
+    AMesaj := 'Baslik zorunlu.';
+    Exit;
+  end;
+  if lbPersonel.Items.Count = 0 then
+  begin
+    AMesaj := 'Onaya gondermek icin en az bir personel atanmali.';
+    Exit;
+  end;
+  if FDuraklar.Count = 0 then
+  begin
+    AMesaj := 'Onaya gondermek icin en az bir durak ekleyin.';
+    Exit;
+  end;
+  Result := True;
+end;
+
+function TfrmCrmRotaPlan.RotaKaydet(const ATargetDurum: string; const AShowMesaj: Boolean): Boolean;
+var
+  Durum, OncekiDurum: string;
+  NewId: Int64;
+
+  procedure BindGeo;
+  var
+    La1, Ln1, La2, Ln2: Double;
+  begin
+    La1 := ParseDec(edBasEnlem.Text);
+    Ln1 := ParseDec(edBasBoylam.Text);
+    La2 := ParseDec(edBitEnlem.Text);
+    Ln2 := ParseDec(edBitBoylam.Text);
+    if (Abs(La1) < 1E-9) or (Abs(Ln1) < 1E-9) then
+    begin
+      qExec.ParamByName('LA1').Clear;
+      qExec.ParamByName('LN1').Clear;
+    end
+    else
+    begin
+      qExec.ParamByName('LA1').AsFloat := La1;
+      qExec.ParamByName('LN1').AsFloat := Ln1;
+    end;
+    if (Abs(La2) < 1E-9) or (Abs(Ln2) < 1E-9) then
+    begin
+      qExec.ParamByName('LA2').Clear;
+      qExec.ParamByName('LN2').Clear;
+    end
+    else
+    begin
+      qExec.ParamByName('LA2').AsFloat := La2;
+      qExec.ParamByName('LN2').AsFloat := Ln2;
+    end;
+  end;
+
+begin
+  Result := False;
+  Durum := Trim(ATargetDurum);
+  if Durum = '' then
+    Durum := 'TASLAK';
+
+  if Trim(edBaslik.Text) = '' then
+  begin
+    UniMainModule.saHata.Show('Baslik zorunlu.');
+    Exit;
+  end;
+  if SameText(Durum, 'ONAYLI') and (Tmp.xKullaniciAdmin <> 1) then
+  begin
+    UniMainModule.saHata.Show('Rota onaylama yetkisi yalnizca yoneticilerde.');
+    Exit;
+  end;
+  if (not SameText(Durum, 'TASLAK')) and (lbPersonel.Items.Count = 0) then
+  begin
+    UniMainModule.saHata.Show('Rota plani kaydedilemez: en az bir personel atanmali.');
+    Exit;
+  end;
+  if SameText(Durum, 'ONAY_BEKLIYOR') and (FDuraklar.Count = 0) then
+  begin
+    UniMainModule.saHata.Show('Onaya gondermek icin en az bir durak ekleyin.');
+    Exit;
+  end;
+
+  OncekiDurum := FKayitDurum;
+  HesaplaTumUyari;
+
+  if FRotaId > 0 then
+  begin
+    qExec.Close;
+    if SameText(Durum, 'IPTAL') then
+      RotaGorevleriniIptal;
+    qExec.Close;
+    qExec.SQL.Text :=
+      'UPDATE dbo.CRM_ROTA_PLAN SET BASLIK = :BAS, DETAY = :DET, PLANLAMA_TARIHI = :PT, DURUM = :DUR, ' +
+      'ONAY_TALEP_UTC = CASE WHEN :DUR = ''ONAY_BEKLIYOR'' THEN SYSUTCDATETIME() ELSE ONAY_TALEP_UTC END, ' +
+      'BASLANGIC_ENLEM = :LA1, BASLANGIC_BOYLAM = :LN1, GPSX = :LA1, GPSY = :LN1, ' +
+      'BITIS_ENLEM = :LA2, BITIS_BOYLAM = :LN2, ESIK_KM = :ESK, ' +
+      'GOREV_ZIYARET_DK = :ZDK, GOREV_MESAI_BAS_SAAT = :MBAS, GOREV_MESAI_BIT_SAAT = :MBIT, GOREV_HIZ_KMH = :HZ, ' +
+      'GUNCELLEME_UTC = SYSUTCDATETIME() WHERE ROTA_ID = :ID';
+    qExec.ParamByName('ID').AsLargeInt := FRotaId;
+    qExec.ParamByName('BAS').AsString := Trim(edBaslik.Text);
+    qExec.ParamByName('DET').AsString := mmDetay.Text;
+    qExec.ParamByName('PT').AsDate := DateOf(dtPlan.DateTime);
+    qExec.ParamByName('DUR').AsString := Durum;
+    qExec.ParamByName('ESK').AsInteger := EsikKm;
+    qExec.ParamByName('ZDK').AsInteger := ZiyaretDk;
+    qExec.ParamByName('MBAS').AsString := Trim(edMesaiBasSaat.Text);
+    qExec.ParamByName('MBIT').AsString := Trim(edMesaiBitSaat.Text);
+    qExec.ParamByName('HZ').AsInteger := HizKmh;
+    BindGeo;
+    qExec.Execute;
+    PersistDuraklar;
+    PersonelKaydet;
+    GridYenile;
+  end
+  else
+  begin
+    qExec.Close;
+    qExec.SQL.Text :=
+      'INSERT INTO dbo.CRM_ROTA_PLAN (BASLIK, DETAY, PLANLAMA_TARIHI, DURUM, ONAY_TALEP_UTC, BASLANGIC_ENLEM, BASLANGIC_BOYLAM, GPSX, GPSY, ' +
+      'BITIS_ENLEM, BITIS_BOYLAM, ESIK_KM, OLUSTURAN_KULLANICI_ID, GOREV_SORU_SET_ID, ' +
+      'GOREV_ZIYARET_DK, GOREV_MESAI_BAS_SAAT, GOREV_MESAI_BIT_SAAT, GOREV_HIZ_KMH) OUTPUT INSERTED.ROTA_ID AS RID VALUES (' +
+      ':BAS, :DET, :PT, :DUR, CASE WHEN :DUR = ''ONAY_BEKLIYOR'' THEN SYSUTCDATETIME() ELSE NULL END, :LA1, :LN1, :LA1, :LN1, :LA2, :LN2, :ESK, :KUL, :SSID, :ZDK, :MBAS, :MBIT, :HZ)';
+    qExec.ParamByName('BAS').AsString := Trim(edBaslik.Text);
+    qExec.ParamByName('DET').AsString := mmDetay.Text;
+    qExec.ParamByName('PT').AsDate := DateOf(dtPlan.DateTime);
+    qExec.ParamByName('DUR').AsString := Durum;
+    qExec.ParamByName('ESK').AsInteger := EsikKm;
+    qExec.ParamByName('KUL').AsInteger := Tmp.xKullaniciID;
+    if CrmRotaGorevAyarOku(frmDM.conAsya, Tmp.xSubeKodu).SoruSetId > 0 then
+      qExec.ParamByName('SSID').AsLargeInt := CrmRotaGorevAyarOku(frmDM.conAsya, Tmp.xSubeKodu).SoruSetId
+    else
+      qExec.ParamByName('SSID').Clear;
+    qExec.ParamByName('ZDK').AsInteger := ZiyaretDk;
+    qExec.ParamByName('MBAS').AsString := Trim(edMesaiBasSaat.Text);
+    qExec.ParamByName('MBIT').AsString := Trim(edMesaiBitSaat.Text);
+    qExec.ParamByName('HZ').AsInteger := HizKmh;
+    BindGeo;
+    qExec.Open;
+    if qExec.Fields[0].IsNull then
+      NewId := 0
+    else
+      NewId := qExec.Fields[0].AsLargeInt;
+    qExec.Close;
+    FRotaId := NewId;
+    if FRotaId > 0 then
+    begin
+      PersistDuraklar;
+      PersonelKaydet;
+      Hint := IntToStr(FRotaId);
+      YukleKayit;
+    end;
+  end;
+
+  FKayitDurum := Durum;
+  DurumYetkiUygula;
+  Result := True;
+  if AShowMesaj then
+  begin
+    if SameText(Durum, 'ONAY_BEKLIYOR') then
+      UniMainModule.saKaydet.Show('Rota onaya gonderildi.')
+    else
+      UniMainModule.saKaydet.Show('Kaydedildi.');
+  end;
+end;
+
+procedure TfrmCrmRotaPlan.btnKaydetClick(Sender: TObject);
+var
+  Durum, OncekiDurum: string;
+begin
+  if (Tmp.xKullaniciAdmin <> 1) and (SameText(FKayitDurum, 'ONAY_BEKLIYOR') or
+    SameText(FKayitDurum, 'ONAYLI') or SameText(FKayitDurum, 'IPTAL')) then
+    Exit;
+
+  OncekiDurum := FKayitDurum;
+  if Tmp.xKullaniciAdmin = 1 then
+  begin
+    if (cbDurum.ItemIndex < 0) or (cbDurum.ItemIndex >= cbDurum.Items.Count) then
+      Durum := 'TASLAK'
+    else
+      Durum := cbDurum.Items[cbDurum.ItemIndex];
+  end
+  else
+  begin
+    if (cbDurum.ItemIndex >= 0) and (cbDurum.ItemIndex < cbDurum.Items.Count) and
+      SameText(cbDurum.Items[cbDurum.ItemIndex], 'IPTAL') then
+      Durum := 'IPTAL'
+    else
+      Durum := 'TASLAK';
+  end;
+
+  if lbPersonel.Items.Count = 0 then
+  begin
+    UniMainModule.saHata.Show('Rota plani kaydedilemez: en az bir personel atanmali.');
+    Exit;
+  end;
+
+  if not RotaKaydet(Durum, True) then
+    Exit;
+  if SameText(Durum, 'ONAYLI') and not SameText(OncekiDurum, 'ONAYLI') then
+    TThread.Queue(nil,
+      procedure
+      begin
+        OnaySonrasiGorevKontrol('ONAYLI', OncekiDurum);
+      end);
+end;
+
+procedure TfrmCrmRotaPlan.btnOnayaGonderClick(Sender: TObject);
+var
+  Mesaj: string;
+begin
+  if not OnayaGonderHazir(Mesaj) then
+  begin
+    if Mesaj <> '' then
+      UniMainModule.saHata.Show(Mesaj);
+    Exit;
+  end;
+  if not RotaKaydet('ONAY_BEKLIYOR', False) then
+    Exit;
+  try
+    CrmRotaOnayMailGonder(frmDM.conAsya, Tmp.xSubeKodu, FRotaId, Tmp.xKullaniciID);
+  except
+    on E: Exception do
+    begin
+      UniMainModule.saHata.Show('Rota onaya gonderildi ancak mail hatasi: ' + E.Message);
+      Exit;
+    end;
+  end;
+  UniMainModule.saKaydet.Show(
+    'Rota onaya gonderildi. Yonetici bilgilendirme e-postasi gonderildi (mail ayarlari aciksa).');
 end;
 
 procedure TfrmCrmRotaPlan.DurakSiraIslemBasla;
@@ -1643,136 +1914,6 @@ begin
     Tmp.Free;
   end;
   SiralariYenidenNumarala;
-end;
-
-procedure TfrmCrmRotaPlan.btnKaydetClick(Sender: TObject);
-var
-  Durum, OncekiDurum: string;
-  NewId: Int64;
-
-  procedure BindGeo;
-  var
-    La1, Ln1, La2, Ln2: Double;
-  begin
-    La1 := ParseDec(edBasEnlem.Text);
-    Ln1 := ParseDec(edBasBoylam.Text);
-    La2 := ParseDec(edBitEnlem.Text);
-    Ln2 := ParseDec(edBitBoylam.Text);
-    if (Abs(La1) < 1E-9) or (Abs(Ln1) < 1E-9) then
-    begin
-      qExec.ParamByName('LA1').Clear;
-      qExec.ParamByName('LN1').Clear;
-    end
-    else
-    begin
-      qExec.ParamByName('LA1').AsFloat := La1;
-      qExec.ParamByName('LN1').AsFloat := Ln1;
-    end;
-    if (Abs(La2) < 1E-9) or (Abs(Ln2) < 1E-9) then
-    begin
-      qExec.ParamByName('LA2').Clear;
-      qExec.ParamByName('LN2').Clear;
-    end
-    else
-    begin
-      qExec.ParamByName('LA2').AsFloat := La2;
-      qExec.ParamByName('LN2').AsFloat := Ln2;
-    end;
-  end;
-
-begin
-  if Trim(edBaslik.Text) = '' then
-  begin
-    UniMainModule.saHata.Show('Ba'#351'l'#305'k zorunlu.');
-    Exit;
-  end;
-  if (cbDurum.ItemIndex < 0) or (cbDurum.ItemIndex > 2) then
-    Durum := 'TASLAK'
-  else
-    Durum := cbDurum.Items[cbDurum.ItemIndex];
-  if SameText(Durum, 'ONAYLI') and (Tmp.xKullaniciAdmin <> 1) then
-  begin
-    UniMainModule.saHata.Show('Rota onaylama yetkisi yaln'#305'zca y'#246'neticilerde.');
-    Exit;
-  end;
-  if lbPersonel.Items.Count = 0 then
-  begin
-    UniMainModule.saHata.Show('Rota plan'#305' kaydedilemez: en az bir personel atanmal'#305'd'#305'r.');
-    Exit;
-  end;
-  OncekiDurum := FKayitDurum;
-  HesaplaTumUyari;
-
-  if FRotaId > 0 then
-  begin
-    qExec.Close;
-    if SameText(Durum, 'IPTAL') then
-      RotaGorevleriniIptal;
-    qExec.Close;
-    qExec.SQL.Text :=
-      'UPDATE dbo.CRM_ROTA_PLAN SET BASLIK = :BAS, DETAY = :DET, PLANLAMA_TARIHI = :PT, DURUM = :DUR, ' +
-      'BASLANGIC_ENLEM = :LA1, BASLANGIC_BOYLAM = :LN1, GPSX = :LA1, GPSY = :LN1, ' +
-      'BITIS_ENLEM = :LA2, BITIS_BOYLAM = :LN2, ESIK_KM = :ESK, ' +
-      'GOREV_ZIYARET_DK = :ZDK, GOREV_MESAI_BAS_SAAT = :MBAS, GOREV_MESAI_BIT_SAAT = :MBIT, GOREV_HIZ_KMH = :HZ, ' +
-      'GUNCELLEME_UTC = SYSUTCDATETIME() WHERE ROTA_ID = :ID';
-    qExec.ParamByName('ID').AsLargeInt := FRotaId;
-    qExec.ParamByName('BAS').AsString := Trim(edBaslik.Text);
-    qExec.ParamByName('DET').AsString := mmDetay.Text;
-    qExec.ParamByName('PT').AsDate := DateOf(dtPlan.DateTime);
-    qExec.ParamByName('DUR').AsString := Durum;
-    qExec.ParamByName('ESK').AsInteger := EsikKm;
-    qExec.ParamByName('ZDK').AsInteger := ZiyaretDk;
-    qExec.ParamByName('MBAS').AsString := Trim(edMesaiBasSaat.Text);
-    qExec.ParamByName('MBIT').AsString := Trim(edMesaiBitSaat.Text);
-    qExec.ParamByName('HZ').AsInteger := HizKmh;
-    BindGeo;
-    qExec.Execute;
-    PersistDuraklar;
-    PersonelKaydet;
-    GridYenile;
-  end
-  else
-  begin
-    qExec.Close;
-    qExec.SQL.Text :=
-      'INSERT INTO dbo.CRM_ROTA_PLAN (BASLIK, DETAY, PLANLAMA_TARIHI, DURUM, BASLANGIC_ENLEM, BASLANGIC_BOYLAM, GPSX, GPSY, ' +
-      'BITIS_ENLEM, BITIS_BOYLAM, ESIK_KM, OLUSTURAN_KULLANICI_ID, GOREV_SORU_SET_ID, ' +
-      'GOREV_ZIYARET_DK, GOREV_MESAI_BAS_SAAT, GOREV_MESAI_BIT_SAAT, GOREV_HIZ_KMH) OUTPUT INSERTED.ROTA_ID AS RID VALUES (' +
-      ':BAS, :DET, :PT, :DUR, :LA1, :LN1, :LA1, :LN1, :LA2, :LN2, :ESK, :KUL, :SSID, :ZDK, :MBAS, :MBIT, :HZ)';
-    qExec.ParamByName('BAS').AsString := Trim(edBaslik.Text);
-    qExec.ParamByName('DET').AsString := mmDetay.Text;
-    qExec.ParamByName('PT').AsDate := DateOf(dtPlan.DateTime);
-    qExec.ParamByName('DUR').AsString := Durum;
-    qExec.ParamByName('ESK').AsInteger := EsikKm;
-    qExec.ParamByName('KUL').AsInteger := Tmp.xKullaniciID;
-    if CrmRotaGorevAyarOku(frmDM.conAsya, Tmp.xSubeKodu).SoruSetId > 0 then
-      qExec.ParamByName('SSID').AsLargeInt := CrmRotaGorevAyarOku(frmDM.conAsya, Tmp.xSubeKodu).SoruSetId
-    else
-      qExec.ParamByName('SSID').Clear;
-    qExec.ParamByName('ZDK').AsInteger := ZiyaretDk;
-    qExec.ParamByName('MBAS').AsString := Trim(edMesaiBasSaat.Text);
-    qExec.ParamByName('MBIT').AsString := Trim(edMesaiBitSaat.Text);
-    qExec.ParamByName('HZ').AsInteger := HizKmh;
-    BindGeo;
-    qExec.Open;
-    if qExec.Fields[0].IsNull then
-      NewId := 0
-    else
-      NewId := qExec.Fields[0].AsLargeInt;
-    qExec.Close;
-    FRotaId := NewId;
-    if FRotaId > 0 then
-    begin
-      PersistDuraklar;
-      PersonelKaydet;
-      Hint := IntToStr(FRotaId);
-      YukleKayit;
-    end;
-  end;
-  OnaySonrasiGorevKontrol(Durum, OncekiDurum);
-  FKayitDurum := Durum;
-  FZamanPlanOnaylandi := False;
-  UniMainModule.saKaydet.Show('Kaydedildi.');
 end;
 
 function TfrmCrmRotaPlan.ZiyaretDk: Integer;
@@ -1949,22 +2090,35 @@ begin
     Items[I].YolDk := Slots[I].YolDk;
     Items[I].PersonelAd := PersonelAdBySira(Slots[I].Sira);
   end;
-  frmCrmRotaZamanPlan.OnGorevOlusturOnay := ZamanPlaniOnaylandi;
   frmCrmRotaZamanPlan.Hazirla(Items, ZamanPlaniOzet(Slots));
   GridYenile;
-  frmCrmRotaZamanPlan.ShowModal;
+  if frmCrmRotaZamanPlan.ShowModal = mrOk then
+    ZamanPlaniOnaylandi(nil);
+end;
+
+procedure TfrmCrmRotaPlan.GorevIslemMaski(AGoster: Boolean);
+begin
+  if UniSession = nil then
+    Exit;
+  if AGoster then
+    UniSession.AddJS('if (typeof Ext !== "undefined" && Ext.getBody) Ext.getBody().mask("Gorevler olusturuluyor, lutfen bekleyin...");')
+  else
+    UniSession.AddJS('if (typeof Ext !== "undefined" && Ext.getBody) Ext.getBody().unmask();');
 end;
 
 procedure TfrmCrmRotaPlan.ZamanPlaniOnaylandi(Sender: TObject);
 begin
   FZamanPlanOnaylandi := True;
+  GorevIslemMaski(True);
   try
-    if FRotaId > 0 then
-      ZamanPlaniPersist;
-    TumDuraklarIcinGorevOlustur(True);
-  except
-    on E: Exception do
-      UniMainModule.saHata.Show('G'#246'rev olu'#351'turma hatas'#305': ' + E.Message);
+    try
+      TumDuraklarIcinGorevOlustur(True);
+    except
+      on E: Exception do
+        UniMainModule.saHata.Show('Gorev olusturma hatasi: ' + E.Message);
+    end;
+  finally
+    GorevIslemMaski(False);
   end;
 end;
 
@@ -2301,7 +2455,9 @@ begin
     Exit;
   if (Abs(BasLat) < 1E-9) and (Abs(BasLng) < 1E-9) then
   begin
-    UniMainModule.saHata.Show('Otomatik s'#305'ralama i'#231'in rota ba'#351'lang'#305#231' GPS (X/Y) giriniz.');
+    UniMainModule.saHata.Show(
+      'Otomatik siralama icin rota baslangic GPS gerekir.' + sLineBreak +
+      'Parametreler > Rota GPS ekranindan sube konumunu tanimlayin veya baslangic X/Y girin.');
     Exit;
   end;
   DurakSiraIslemBasla;
@@ -2317,7 +2473,9 @@ begin
     CrmRotaSiralaEnYakinKomsu(BasLat, BasLng, Lats, Lngs, Order);
     DuraklariYenidenSirala(Order);
     HesaplaTumUyari;
-    GridYenile;
+    MesafeHesaplaGoster;
+    UniMainModule.saKaydet.Show(
+      Format('Duraklar sube baslangic noktasina gore siralandi (%d durak). Bacak km guncellendi; zaman plani varsa yeniden onaylayin.', [N]));
   finally
     DurakSiraIslemBitir;
   end;
@@ -2382,12 +2540,13 @@ begin
 end;
 
 function TfrmCrmRotaPlan.GorevOlusturVeyaGuncelle(AIt: TRotaDurakItem; AAktTar: TDateTime;
-  APlanBit: TDateTime): Int64;
+  APlanBit: TDateTime; ASendAtamaMail: Boolean): Int64;
 var
   TaskTid, DurId, Aid, Gid: Int64;
   Konu, Acik: string;
   AktTar, Bitis: TDateTime;
   AtananId: Integer;
+  OldAtananId: Integer;
   PersonelIds: TArray<Integer>;
 
   procedure BindCariPot;
@@ -2467,6 +2626,15 @@ begin
     qTmp.Close;
     if Aid > 0 then
     begin
+      OldAtananId := 0;
+      qTmp.Close;
+      qTmp.SQL.Text := 'SELECT ATANAN_KULLANICI_ID FROM dbo.CRM_GOREV WHERE GOREV_ID = :G';
+      qTmp.ParamByName('G').AsLargeInt := AIt.GorevId;
+      qTmp.Open;
+      if not qTmp.IsEmpty then
+        if not qTmp.Fields[0].IsNull then
+          OldAtananId := qTmp.Fields[0].AsInteger;
+      qTmp.Close;
       qExec.Close;
       qExec.SQL.Text :=
         'UPDATE dbo.CRM_AKTIVITE SET KONU = :KONU, ACIKLAMA = :ACIK, CARI_KOD = :CK, POTANSIYEL_ID = :PID, ' +
@@ -2495,6 +2663,9 @@ begin
       qExec.ParamByName('G').AsLargeInt := AIt.GorevId;
       qExec.Execute;
       Result := AIt.GorevId;
+      if ASendAtamaMail and (AtananId > 0) and (AtananId <> OldAtananId) then
+        CrmGorevAtamaMailGonder(frmDM.conAsya, Tmp.xSubeKodu, AIt.GorevId, Aid,
+          AtananId, Tmp.xKullaniciID);
       Exit;
     end;
   end;
@@ -2541,6 +2712,9 @@ begin
   qExec.Close;
   AIt.GorevId := Gid;
   Result := Gid;
+  if ASendAtamaMail and (AtananId > 0) then
+    CrmGorevAtamaMailGonder(frmDM.conAsya, Tmp.xSubeKodu, Gid, Aid,
+      AtananId, Tmp.xKullaniciID);
 end;
 
 function TfrmCrmRotaPlan.PersonelIdDizisi: TArray<Integer>;
@@ -2592,7 +2766,7 @@ begin
       AktTar := 0;
       BitTar := 0;
     end;
-    if GorevOlusturVeyaGuncelle(It, AktTar, BitTar) > 0 then
+    if GorevOlusturVeyaGuncelle(It, AktTar, BitTar, False) > 0 then
       Inc(Result);
   end;
   ZamanPlaniPersist;
@@ -2614,11 +2788,16 @@ begin
     Exit;
   if FGorevAyar.OnayGorevOto = ROTA_GOREV_OTO_HER then
   begin
+    GorevIslemMaski(True);
     try
-      TumDuraklarIcinGorevOlustur(False);
-    except
-      on E: Exception do
-        UniMainModule.saHata.Show('G'#246'rev olu'#351'turma hatas'#305': ' + E.Message);
+      try
+        TumDuraklarIcinGorevOlustur(False);
+      except
+        on E: Exception do
+          UniMainModule.saHata.Show('Gorev olusturma hatasi: ' + E.Message);
+      end;
+    finally
+      GorevIslemMaski(False);
     end;
     Exit;
   end;
@@ -2626,10 +2805,11 @@ begin
   begin
     if SameText(OncekiDurum, 'ONAYLI') then
       Exit;
-    saOnayGorev.Title := 'G'#246'rev olu'#351'tur';
+    saOnayGorev.Title := 'Gorev olustur';
     saOnayGorev.Text := Format(
-      'Rota onayland'#305'. %d durak i'#231'in g'#246'rev/aktivite olu'#351'turulsun mu?'#13#10 +
-      'Personel atamas'#305' ve zaman plan'#305' parametrelerden uygulan'#305'r.',
+      'Rota onaylandi. %d durak icin gorev/aktivite olusturulsun mu?'#13#10#13#10 +
+      'Isterseniz once "Zaman plani" ile onizleyin; onaylamazsaniz parametrelerden otomatik hesaplanir.'#13#10 +
+      'Gorevler atanan personele CRM gorev listesinde duser.',
       [FDuraklar.Count]);
     saOnayGorev.Show;
   end;
@@ -2637,11 +2817,16 @@ end;
 
 procedure TfrmCrmRotaPlan.saOnayGorevConfirm(Sender: TObject);
 begin
+  GorevIslemMaski(True);
   try
-    TumDuraklarIcinGorevOlustur(True);
-  except
-    on E: Exception do
-      UniMainModule.saHata.Show('G'#246'rev olu'#351'turma hatas'#305': ' + E.Message);
+    try
+      TumDuraklarIcinGorevOlustur(True);
+    except
+      on E: Exception do
+        UniMainModule.saHata.Show('Gorev olusturma hatasi: ' + E.Message);
+    end;
+  finally
+    GorevIslemMaski(False);
   end;
 end;
 
@@ -2702,11 +2887,16 @@ begin
     ZamanPlaniOnizleGoster;
     Exit;
   end;
+  GorevIslemMaski(True);
   try
-    TumDuraklarIcinGorevOlustur(True);
-  except
-    on E: Exception do
-      UniMainModule.saHata.Show('G'#246'rev olu'#351'turma hatas'#305': ' + E.Message);
+    try
+      TumDuraklarIcinGorevOlustur(True);
+    except
+      on E: Exception do
+        UniMainModule.saHata.Show('Gorev olusturma hatasi: ' + E.Message);
+    end;
+  finally
+    GorevIslemMaski(False);
   end;
 end;
 
@@ -2826,6 +3016,73 @@ end;
 procedure TfrmCrmRotaPlan.btnRotaHaritaClick(Sender: TObject);
 begin
   RotayiHaritaGoster;
+end;
+
+function TfrmCrmRotaPlan.DurakPaylasDizisi: TArray<TRotaPaylasDurak>;
+var
+  I, N: Integer;
+  It: TRotaDurakItem;
+begin
+  EnsureDuraklarList;
+  N := FDuraklar.Count;
+  SetLength(Result, N);
+  for I := 0 to N - 1 do
+  begin
+    It := TRotaDurakItem(FDuraklar[I]);
+    Result[I].Sira := It.Sira;
+    Result[I].Unvan := It.Unvan;
+    Result[I].GpsEnlem := It.GpsE;
+    Result[I].GpsBoylam := It.GpsB;
+    Result[I].BasZaman := It.PlanBasZaman;
+    Result[I].BitZaman := It.PlanBitZaman;
+  end;
+end;
+
+procedure TfrmCrmRotaPlan.btnGoogleMapsClick(Sender: TObject);
+var
+  Url: string;
+  D: TArray<TRotaPaylasDurak>;
+begin
+  if FDuraklar.Count = 0 then
+  begin
+    UniMainModule.saHata.Show('Paylasim icin en az bir durak ekleyin.');
+    Exit;
+  end;
+  D := DurakPaylasDizisi;
+  Url := CrmGoogleMapsRotaUrl(BasLat, BasLng, BitLat, BitLng, D);
+  if Url = '' then
+  begin
+    UniMainModule.saHata.Show('Google Maps linki icin baslangic GPS tanimlayin.');
+    Exit;
+  end;
+  if UniSession <> nil then
+    UniSession.AddJS('window.open("' + Url + '","_blank");');
+end;
+
+procedure TfrmCrmRotaPlan.btnIcsTakvimClick(Sender: TObject);
+var
+  Ics, Fn, TamYol: string;
+  D: TArray<TRotaPaylasDurak>;
+  Sl: TStringList;
+begin
+  D := DurakPaylasDizisi;
+  Ics := CrmRotaIcsIcerik(Trim(edBaslik.Text), Trim(mmDetay.Text), D);
+  if Pos('BEGIN:VEVENT', Ics) = 0 then
+  begin
+    UniMainModule.saHata.Show('Takvim dosyasi icin planlanmis zamanli durak gerekir (zaman plani onayi).');
+    Exit;
+  end;
+  Fn := 'crm_rota_' + IntToStr(FRotaId) + '_' + FormatDateTime('yyyymmddhhnnss', Now) + '.ics';
+  TamYol := TPath.Combine(UniServerModule.LocalCachePath, Fn);
+  Sl := TStringList.Create;
+  try
+    Sl.Text := Ics;
+    Sl.SaveToFile(TamYol, TEncoding.UTF8);
+  finally
+    Sl.Free;
+  end;
+  if UniSession <> nil then
+    UniSession.SendFile(TamYol, Fn);
 end;
 
 end.

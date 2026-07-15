@@ -10,45 +10,235 @@
 <h1>CRM - Rota Planı</h1>
 <p>**FormName:** `CrmRotaPlan`</p>
 <h2>Bu ekran ne işe yarar?</h2>
-<p>Günlük saha rotasının durak, personel, GPS ve görev otomasyonu ile planlanması.</p>
+<p>Günlük saha rotasının durak, personel, GPS, mesafe, zaman planı ve görev otomasyonu ile planlanması.</p>
 <h2>Ne zaman kullanılır?</h2>
 <ul>
 <li>Çok duraklı ziyaret planı oluştururken</li>
 <li>Onay sonrası görev üretimi ve km hesabı</li>
+<li>Rotayı telefonda Google Maps / Waze ile açmak veya takvime aktarmak için</li>
 </ul>
-<h2>Önemli bölümler</h2>
+<p>---</p>
+<h2>Üst bölüm — genel bilgiler</h2>
 <table>
 <thead><tr>
-<th>Bölüm</th>
+<th>Alan</th>
 <th>Açıklama</th>
 </tr></thead><tbody>
 <tr>
-<td>Durak grid</td>
-<td>Sıra, cari/potansiyel, km, plan saatleri</td>
+<td>Başlık</td>
+<td>Rota adı (ör. "İzmir batı ziyaretleri")</td>
 </tr>
 <tr>
-<td>Personel</td>
-<td>Rotaya atanan kullanıcılar</td>
+<td>Açıklama</td>
+<td>Ek notlar</td>
 </tr>
 <tr>
-<td>Zaman planı</td>
-<td>Ziyaret dk, mesai, hız; önizleme</td>
+<td>Plan tarihi</td>
+<td>Rotanın geçerli olduğu gün</td>
 </tr>
 <tr>
-<td>GPS baş/bitiş</td>
-<td>Şube tanımlarından veya manuel</td>
+<td>Durum</td>
+<td>TASLAK → ONAYLI → (iptal: IPTAL)</td>
+</tr>
+<tr>
+<td>Şube GPS şablonu</td>
+<td>Parametrelerdeki şube başlangıç/bitiş koordinatlarını yükler</td>
 </tr>
 </tbody></table>
 
+<h2>GPS başlangıç / bitiş</h2>
+<table>
+<thead><tr>
+<th>Alan</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>Başlangıç X/Y (enlem/boylam)</td>
+<td>Otomatik sıralama ve mesafe hesabının referans noktası — genelde şube</td>
+</tr>
+<tr>
+<td>Bitiş X/Y</td>
+<td>Dönüş noktası; koridor uyarısı hesabında kullanılır</td>
+</tr>
+<tr>
+<td>Haritadan seç</td>
+<td>GPS koordinatını harita üzerinden işaretler</td>
+</tr>
+<tr>
+<td>Parametreler &gt; Rota GPS</td>
+<td>Şube merkez koordinatlarını kalıcı tanımlar</td>
+</tr>
+</tbody></table>
+
+<p>**Önemli:** "Şube GPS sırala" butonu, başlangıç GPS'ten **en yakın komşu** algoritması ile durakları sıralar (kuş uçuşu mesafe). Yol mesafesi değildir.</p>
+<p>---</p>
+<h2>Durak grid</h2>
+<table>
+<thead><tr>
+<th>Sütun</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>Sıra</td>
+<td>Ziyaret sırası (manuel veya otomatik)</td>
+</tr>
+<tr>
+<td>Ünvan</td>
+<td>Cari veya potansiyel adı</td>
+</tr>
+<tr>
+<td>İl / İlçe / Adres</td>
+<td>Snapshot adres</td>
+</tr>
+<tr>
+<td>GPS</td>
+<td>Durak koordinatı (Netsis cari, CRM lokasyon veya potansiyel GPS)</td>
+</tr>
+<tr>
+<td>Bacak km</td>
+<td>Önceki noktadan bu durağa mesafe</td>
+</tr>
+<tr>
+<td>Plan saatleri</td>
+<td>Zaman planı onayından sonra dolar</td>
+</tr>
+</tbody></table>
+
+<h3>Durak araç çubuğu</h3>
+<table>
+<thead><tr>
+<th>Buton</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>Cari ekle</td>
+<td>Netsis cari seçerek durak ekler</td>
+</tr>
+<tr>
+<td>Potansiyel ekle</td>
+<td>Potansiyel müşteri seçer</td>
+</tr>
+<tr>
+<td>Bölgeden ekle</td>
+<td>İl/ilçe filtresi ile toplu durak</td>
+</tr>
+<tr>
+<td>Durak sil</td>
+<td>Seçili durağı kaldırır</td>
+</tr>
+<tr>
+<td>Yukarı / Aşağı</td>
+<td>Manuel sıra değiştirir</td>
+</tr>
+<tr>
+<td>**Şube GPS sırala**</td>
+<td>Başlangıç GPS'e göre otomatik sıralama</td>
+</tr>
+<tr>
+<td>Görevleri oluştur</td>
+<td>Zaman planı onaylandıktan sonra CRM görevleri üretir</td>
+</tr>
+</tbody></table>
+
+<p>---</p>
+<h2>Personel ve mesafe</h2>
+<table>
+<thead><tr>
+<th>Alan / Buton</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>Atanan personel</td>
+<td>Rotaya dahil saha personeli (çoklu)</td>
+</tr>
+<tr>
+<td>Mesafe hesapla</td>
+<td>Google Directions ile yol km günceller</td>
+</tr>
+<tr>
+<td>GPS eksik modu</td>
+<td>GPS olmayan durak: 0 km veya toplamdan hariç</td>
+</tr>
+<tr>
+<td>Toplam km</td>
+<td>Rotanın toplam yol kilometresi</td>
+</tr>
+</tbody></table>
+
+<p>---</p>
+<h2>Zaman planı</h2>
+<table>
+<thead><tr>
+<th>Alan</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>Ziyaret dk</td>
+<td>Durak başına varsayılan süre</td>
+</tr>
+<tr>
+<td>Mesai baş/bitiş</td>
+<td>Çalışma saatleri</td>
+</tr>
+<tr>
+<td>Hız (km/s)</td>
+<td>Yol süresi tahmini</td>
+</tr>
+<tr>
+<td>Zaman planı önizle</td>
+<td>Takvim görünümünde slotları gösterir; onay → görev saatleri yazılır</td>
+</tr>
+</tbody></table>
+
+<p>**Akış:** Duraklar → GPS sırala → Mesafe hesapla → Zaman planı önizle → Onayla → Kaydet → Görevleri oluştur</p>
+<p>---</p>
+<h2>Telefona paylaşım (footer)</h2>
+<table>
+<thead><tr>
+<th>Buton</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>Rotayı haritada</td>
+<td>Uygulama içi harita önizleme</td>
+</tr>
+<tr>
+<td>**Google Maps**</td>
+<td>Sıralı duraklarla navigasyon linki (Android Auto, telefon)</td>
+</tr>
+<tr>
+<td>**Waze**</td>
+<td>İlk durağa Waze navigasyonu</td>
+</tr>
+<tr>
+<td>**Takvime ICS**</td>
+<td>Plan saatlerini `.ics` dosyası olarak indirir (Android/iOS takvim)</td>
+</tr>
+</tbody></table>
+
+<p>Android Auto: Web'den Google Maps açıldığında telefon navigasyonu Auto'ya aktarılabilir.</p>
+<p>---</p>
 <h2>İş kuralları</h2>
 <ul>
-<li>ONAYLI rotada görev oluşturma parametreye bağlıdır.</li>
-<li>Rota iptalinde bağlı görevler silinmez, IPTAL durumuna çekilir.</li>
-<li>Google Directions ile mesafe güncellenebilir.</li>
+<li>ONAYLI rotada düzenleme kısıtlanabilir (duruma göre butonlar kilitlenir).</li>
+<li>Rota iptalinde bağlı görevler silinmez; IPTAL durumuna çekilir.</li>
+<li>Aynı cari/potansiyel mükerrer eklenebilir — uyarı verilir.</li>
+<li>Koridor uyarısı: durak, başlangıç-bitiş ekseninden belirli km'den fazla saparsa uyarı gösterilir.</li>
 </ul>
+<p>---</p>
+<h2>Sık sorulan sorular</h2>
+<p><strong>S:</strong> Otomatik sıralama çalışmıyor?</p>
+<p><strong>C:</strong> Başlangıç GPS (X/Y) boş olabilir. Parametreler &gt; Rota GPS'ten şube konumunu tanımlayın.</p>
+<p><strong>S:</strong> Duraklar merkeze uzaklığa göre sıralanmıyor?</p>
+<p><strong>C:</strong> Sıralama **şube başlangıç GPS** noktasından en yakın komşu mantığıyla yapılır; "merkeze km" sütunu ayrı gösterilmez.</p>
+<p><strong>S:</strong> Google Maps tüm durakları göstermiyor?</p>
+<p><strong>C:</strong> Google URL waypoint limiti (~10) vardır; çok durakta ilk bölüm açılır.</p>
+<p><strong>S:</strong> ICS dosyası boş?</p>
+<p><strong>C:</strong> Önce zaman planını önizleyip onaylayın; plan saatleri dolmadan ICS üretilemez.</p>
+<p>---</p>
 <h2>İlgili ekranlar</h2>
 <ul>
-<li>CrmRotaListesi, CrmRotaKmRapor, CrmRotaZamanPlan (önizleme)</li>
+<li>CrmRotaListesi, CrmRotaKmRapor, CrmParamRotaGps, CrmTakvim</li>
 </ul>
 </body>
 </html>

@@ -312,6 +312,11 @@ object frmKullanicilar: TfrmKullanicilar
             FieldName = 'DovizTakipHangisi'
             Title.Caption = 'DovizTakipHangisi'
             Width = 89
+          end
+          item
+            FieldName = 'EPOSTA'
+            Title.Caption = 'E-Posta'
+            Width = 180
           end>
       end
     end
@@ -350,7 +355,10 @@ object frmKullanicilar: TfrmKullanicilar
   object qKullanici: TUniQuery
     Connection = frmDM.conAsya
     SQL.Strings = (
-      'select * from Kullanici')
+      'select KullaniciID, KullaniciAd, KullaniciSifre, KullaniciGrupID, KullaniciDepoID,'
+      'Skin, NetsisSirketKodu, NetsisSubeKodu, NetsisDepoKodu, NetsisPlasiyerKodu,'
+      'DovizTakipHangisi, EPOSTA'
+      'from Kullanici')
     Left = 168
     Top = 304
     object qKullaniciKullaniciID: TIntegerField
@@ -405,6 +413,10 @@ object frmKullanicilar: TfrmKullanicilar
     end
     object qKullaniciDovizTakipHangisi: TSmallintField
       FieldName = 'DovizTakipHangisi'
+    end
+    object qKullaniciEPOSTA: TStringField
+      FieldName = 'EPOSTA'
+      Size = 255
     end
   end
   object dsKullanici: TUniDataSource

@@ -105,7 +105,7 @@ begin
       begin
         q.Close;
         FreeAndNil(q);
-        UniMainModule.saHata.Show('Kayýt Hatasý -> ' + E.Message);
+        UniMainModule.saHata.Show('Kayï¿½t Hatasï¿½ -> ' + E.Message);
         Abort;
       end;
   end;
@@ -140,7 +140,7 @@ begin
 
 
   SL := TStringList.Create;
-  SL.Delimiter := ' ';//Boþluk
+  SL.Delimiter := ' ';//Boï¿½luk
   SL.DelimitedText := edCariKod.Text;
 
    if edCariKod.Text <> '' then begin
@@ -154,7 +154,7 @@ begin
         end;
    end;
 
-          SQL :=SQL+' WHERE DBO.TRK(CARI_ISIM) LIKE ''%' + edCariKod.Text + '%'' ';
+          SQL :=SQL+' WHERE ' + Genel.xTrkExpr(qCariListesi.Connection, 'CARI_ISIM') + ' LIKE ''%' + edCariKod.Text + '%'' ';
 
 
 //   if cbFaturaDurum.ItemIndex = 1 then
@@ -218,7 +218,7 @@ begin
     q.Close;
 
 
-    // 3. yeni deðer ile update
+    // 3. yeni deï¿½er ile update
     q.Close;
     q.SQL.Clear;
     q.SQL.Add('UPDATE TBLCARISK SET RISKLIMITI =:Risk WHERE CARIKOD =:Cari');
@@ -227,7 +227,7 @@ begin
     q.ExecSQL;
     q.Close;
 
-    // DEÐÝÞENÝ OLUSTUR
+    // DEï¿½ï¿½ï¿½ENï¿½ OLUSTUR
     q.Close;
     q.SQL.Clear;
     q.SQL.Add(' INSERT INTO TBLCARISKLOG ');
@@ -251,7 +251,7 @@ begin
       begin
         q.Close;
         FreeAndNil(q);
-        UniMainModule.saHata.Show('Kayýt Hatasý -> ' + E.Message);
+        UniMainModule.saHata.Show('Kayï¿½t Hatasï¿½ -> ' + E.Message);
         Abort;
       end;
 
@@ -290,13 +290,13 @@ begin
     btnListele.Click;
     saMesaj.Title := 'Mesaj';
     saMesaj.TitleText := '';
-    saMesaj.Show('Cari Kilidi Açýldý.');
+    saMesaj.Show('Cari Kilidi Aï¿½ï¿½ldï¿½.');
   except
     On E:Exception do
       begin
         q.Close;
         FreeAndNil(q);
-        UniMainModule.saHata.Show('Kayýt Hatasý -> ' + E.Message);
+        UniMainModule.saHata.Show('Kayï¿½t Hatasï¿½ -> ' + E.Message);
         Abort;
       end;
   end;

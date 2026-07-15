@@ -311,7 +311,7 @@ begin
   if CariF <> '' then
     Sql := Sql +
       ' AND (A.CARI_KOD LIKE :FC OR EXISTS (SELECT 1 FROM YUCEL..HV_CARI_LISTESI C2 WITH(NOLOCK) ' +
-      'WHERE C2.CARI_KOD = A.CARI_KOD AND DBO.TRK(C2.CARI_ISIM) LIKE :FCU))';
+      'WHERE C2.CARI_KOD = A.CARI_KOD AND ' + Genel.xTrkExpr(qList.Connection, 'C2.CARI_ISIM') + ' LIKE :FCU))';
   if PotId > 0 then
     Sql := Sql +
       ' AND (A.POTANSIYEL_ID = :POT_ID OR EXISTS (SELECT 1 FROM dbo.CRM_POTANSIYEL_MUSTERI PM ' +

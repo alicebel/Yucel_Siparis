@@ -1,0 +1,24 @@
+-- CRM sema v40: DBO.TRK normalize fonksiyonu
+IF OBJECT_ID('dbo.TRK','FN') IS NULL
+  EXEC('CREATE FUNCTION dbo.TRK(@S NVARCHAR(MAX)) RETURNS NVARCHAR(MAX) AS BEGIN RETURN @S END');
+
+EXEC('
+ALTER FUNCTION dbo.TRK(@S NVARCHAR(MAX))
+RETURNS NVARCHAR(MAX)
+AS
+BEGIN
+  DECLARE @R NVARCHAR(MAX);
+  SET @R = ISNULL(@S, N'''');
+  SET @R = UPPER(@R);
+  SET @R = REPLACE(@R, N''İ'', N''I'');
+  SET @R = REPLACE(@R, N''Ş'', N''S'');
+  SET @R = REPLACE(@R, N''Ğ'', N''G'');
+  SET @R = REPLACE(@R, N''Ü'', N''U'');
+  SET @R = REPLACE(@R, N''Ö'', N''O'');
+  SET @R = REPLACE(@R, N''Ç'', N''C'');
+  RETURN @R;
+END');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 40)
+  INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA)
+  VALUES (40, 'dbo.TRK normalize fonksiyonu eklendi');

@@ -255,19 +255,19 @@ begin
 
   if rgirsFat.ItemIndex = -1 then
     begin
-      UniMainModule.saHata.Show('Belge [ÝRSALÝYE / FATURA] seçimi yapýlmalýdýr.');
+      UniMainModule.saHata.Show('Belge [ï¿½RSALï¿½YE / FATURA] seï¿½imi yapï¿½lmalï¿½dï¿½r.');
       Abort;
     end;
 
   if rgDoviz.ItemIndex = -1 then
     begin
-      UniMainModule.saHata.show('Döviz Kuru Sabit seçimi yapýlmalýdýr.');
+      UniMainModule.saHata.show('Dï¿½viz Kuru Sabit seï¿½imi yapï¿½lmalï¿½dï¿½r.');
       Abort;
     end;
 
   if rgTeslimSekli.ItemIndex = -1 then
     begin
-      UniMainModule.saHata.show('Teslim Þekli seçimi yapýlmalýdýr.');
+      UniMainModule.saHata.show('Teslim ï¿½ekli seï¿½imi yapï¿½lmalï¿½dï¿½r.');
       Abort;
     end;
 
@@ -275,7 +275,7 @@ begin
   while not qSiparisTemp.Eof do
     begin
 //-------------  kontrol rutini   ---------------------------------------------------------------------------------------------------
-      // Gridde inckeyno larýn alýnýp kontrollerinyapýldýðý bölümdü.
+      // Gridde inckeyno larï¿½n alï¿½nï¿½p kontrollerinyapï¿½ldï¿½ï¿½ï¿½ bï¿½lï¿½mdï¿½.
       qSiparisTemp.First;
       while not qSiparisTemp.Eof do
         begin
@@ -327,7 +327,7 @@ begin
             if YuklemeMiktar = 0 then
               begin
                 Screen.Cursor := crDefault;
-                UniMainModule.saHata.Show('Yükleme Miktarý girilmelidir.');
+                UniMainModule.saHata.Show('Yï¿½kleme Miktarï¿½ girilmelidir.');
                 qSiparis.EnableControls;
                 Abort;
               end;
@@ -338,7 +338,7 @@ begin
 
                 if (mSiparisvYUKLEME_MIKTAR.Value > AcikMiktar) then
                   begin
-                    UniMainModule.saHata.Show('Yüklenecek Miktar Kalan Miktardan büyüktür.. - ÝÞLEM DEVAM EDEMEZ.');
+                    UniMainModule.saHata.Show('Yï¿½klenecek Miktar Kalan Miktardan bï¿½yï¿½ktï¿½r.. - ï¿½ï¿½LEM DEVAM EDEMEZ.');
                     mSiparisvYUKLEME_MIKTAR.Value := 0;
                     mSiparis.Refresh;
                     Abort;
@@ -352,7 +352,7 @@ begin
         end;
 
 
-      // Seçilen satýrlarda birden fazla cari ve Teslim Carinin kaydý var mý? Var ise Abort;
+      // Seï¿½ilen satï¿½rlarda birden fazla cari ve Teslim Carinin kaydï¿½ var mï¿½? Var ise Abort;
         q := TUniQuery.Create(nil);
         q.Connection := frmDM.conAsya;
 
@@ -366,7 +366,7 @@ begin
         if q.RecordCount > 1 then
           begin
             qSiparis.EnableControls;
-            UniMainModule.saHata.Show('Seçilen satýrlarda farklý müþterilerin sipariþleri mevcuttur... - YÜKLEME TALEBÝ OLUÞTURULAMAZ...');
+            UniMainModule.saHata.Show('Seï¿½ilen satï¿½rlarda farklï¿½ mï¿½ï¿½terilerin sipariï¿½leri mevcuttur... - Yï¿½KLEME TALEBï¿½ OLUï¿½TURULAMAZ...');
             q.Close;
             FreeAndNil(q);
             Abort;
@@ -380,11 +380,11 @@ begin
 //-------------  kontrol rutini sonu  ---------------------------------------------------------------------------------------------------
 
 
-  // Kayýtlarýn gerçekletiði bölümdür.
+  // Kayï¿½tlarï¿½n gerï¿½ekletiï¿½i bï¿½lï¿½mdï¿½r.
 
     YuklemeNo := YuklemeNoGetir;
 
-    // Vade Günü Sabit olarak ekrandaki allýnýyor...  // 25.08.20202
+    // Vade Gï¿½nï¿½ Sabit olarak ekrandaki allï¿½nï¿½yor...  // 25.08.20202
     if txtVadeGunu.Text = '' then
       begin
         VadeGun := 0;
@@ -613,14 +613,14 @@ begin
                   q.ParamByName('vDORSE_PLAKA').AsString := '';
                   q.ParamByName('vSOFOR_TC').AsString := '';
 
-                  // Açýk / Kapalý Olma Durumu
+                  // Aï¿½ï¿½k / Kapalï¿½ Olma Durumu
                   if rgOdeme.ItemIndex = 0 then q.ParamByName('vACIK_KAPALI').AsInteger := 2;
                   if rgOdeme.ItemIndex = 1 then q.ParamByName('vACIK_KAPALI').AsInteger := 1;
 
-                  // Ýrsaliye / Fatura olma durumu
+                  // ï¿½rsaliye / Fatura olma durumu
 //                      q.ParamByName('vIRSALIYE_FATURA').AsInteger := -1;
                   if rgirsFat.ItemIndex = 0 then
-                    q.ParamByName('vIRSALIYE_FATURA').AsInteger := 0 // Ýrsaliye
+                    q.ParamByName('vIRSALIYE_FATURA').AsInteger := 0 // ï¿½rsaliye
                     else
                     q.ParamByName('vIRSALIYE_FATURA').AsInteger := 1;
 
@@ -628,7 +628,7 @@ begin
                   q.ParamByName('vBOLUNEN_MIKTAR').AsFloat := YuklemeMiktar;
 
                  if rgDoviz.ItemIndex = 0 then
-                    q.ParamByName('vDOVIZ_KURU_SABIT').AsInteger := 1 // EVET demektir. Sabit olarak uygulanacak. Kur hesaplamasý yapýlmayacak alanlar flu olacak.
+                    q.ParamByName('vDOVIZ_KURU_SABIT').AsInteger := 1 // EVET demektir. Sabit olarak uygulanacak. Kur hesaplamasï¿½ yapï¿½lmayacak alanlar flu olacak.
                     else
                     q.ParamByName('vDOVIZ_KURU_SABIT').AsInteger := 0;
 
@@ -639,7 +639,7 @@ begin
 
                  if rgTeslimSekli.ItemIndex = -1 then
                   begin
-                    UniMainModule.saHata.Show('Teslim Þekli seçilmemiþ. Ýþlem devam edemez...');
+                    UniMainModule.saHata.Show('Teslim ï¿½ekli seï¿½ilmemiï¿½. ï¿½ï¿½lem devam edemez...');
                     Abort;
                     q.ParamByName('vTESLIM_SEKLI').AsInteger := -1;
                   end else
@@ -673,7 +673,7 @@ begin
         q.SQL.Add(' FROM ' + Tmp.xNetsisSirketKodu + '.DBO.TBLFATUEK ');
         q.SQL.Add(' WHERE FKOD = ''6'' AND FATIRSNO IN( ');
         q.SQL.Add(' SELECT FISNO FROM ' + Tmp.xNetsisSirketKodu + '.DBO.TBLSIPATRA WHERE FISNO = FATIRSNO AND INCKEYNO IN( ');
-        q.SQL.Add(' select TOP 1 MIN(SIPINCKEY) from YUKLEME WHERE YUKLEMENO =:Yuk )) ');  // Yüklemedeki ilk inckey in sipariþ baþlýk bilgileri alýnýyor.
+        q.SQL.Add(' select TOP 1 MIN(SIPINCKEY) from YUKLEME WHERE YUKLEMENO =:Yuk )) ');  // Yï¿½klemedeki ilk inckey in sipariï¿½ baï¿½lï¿½k bilgileri alï¿½nï¿½yor.
         q.ParamByName('Yuk').AsString := YuklemeNo;
         q.ExecSQL;
       except
@@ -687,18 +687,18 @@ begin
 
     qSiparisTemp.Close;
     rgirsFat.ItemIndex := -1;
-    rgOdeme.ItemIndex := 1; // 2024-08-12 de son yapýlan tleplerde deðiþtirildi. Ali.
+    rgOdeme.ItemIndex := 1; // 2024-08-12 de son yapï¿½lan tleplerde deï¿½iï¿½tirildi. Ali.
     rgDoviz.ItemIndex := -1;
 
     btnListele.Click;
 
-    UniMainModule.saKaydet.Show('Ýþlem Tamam ' + YuklemeNo);
+    UniMainModule.saKaydet.Show('ï¿½ï¿½lem Tamam ' + YuklemeNo);
 
     rgirsFat.Enabled := True;
     rgirsFat.ItemIndex := -1;
 
-    rgOdeme.Enabled := False;    // 2024-08-12 de son yapýlan tleplerde deðiþtirildi. Ali.
-    rgOdeme.ItemIndex := 1;     // 2024-08-12 de son yapýlan tleplerde deðiþtirildi. Ali.
+    rgOdeme.Enabled := False;    // 2024-08-12 de son yapï¿½lan tleplerde deï¿½iï¿½tirildi. Ali.
+    rgOdeme.ItemIndex := 1;     // 2024-08-12 de son yapï¿½lan tleplerde deï¿½iï¿½tirildi. Ali.
 
     rgDoviz.Enabled := True;
     rgDoviz.ItemIndex := -1;
@@ -714,8 +714,8 @@ procedure TfrmYuklemeTalebi2.saSorConfirm(Sender: TObject);
 begin
 //  xUpdateTablo('DELETE FROM SIPARIS_DETAY WHERE FISNO =''' + edFisNo.Text + '''');
 //  xUpdateTablo('DELETE FROM SIPARIS_BASLIK WHERE FISNO =''' + edFisNo.Text + '''');
-//  UniMainModule.saKaydet.Text:='SÝL';
-//  UniMainModule.saKaydet.Show('Silme Ýþlemi tamamlandý.');
+//  UniMainModule.saKaydet.Text:='Sï¿½L';
+//  UniMainModule.saKaydet.Show('Silme ï¿½ï¿½lemi tamamlandï¿½.');
 //  MainForm.NavPage.ActivePage.Close;
 
 end;
@@ -753,7 +753,7 @@ begin
   // qSiparisTemp.Delete;
   if tmpinckey.Text = '' then
     begin
-      // seçim yok  - hata ver..
+      // seï¿½im yok  - hata ver..
     end else
     begin
       try
@@ -771,14 +771,14 @@ begin
         q.Close;
         FreeAndNil(q);
 
-        ShowMessage('Satýr Silme Baþarýlý');
+        ShowMessage('Satï¿½r Silme Baï¿½arï¿½lï¿½');
 
       except
         On E:Exception do
           begin
             q.Close;
             FreeAndNil(q);
-            ShowMessage('Hata oluþtu Silme yapýlamadý. ' + E.Message);
+            ShowMessage('Hata oluï¿½tu Silme yapï¿½lamadï¿½. ' + E.Message);
           end;
       end;
 
@@ -800,7 +800,7 @@ begin
 
   if qSiparis.RecordCount = 0 then
     begin
-      ShowMessage('Önce listeleme yapýnýz...');
+      ShowMessage('ï¿½nce listeleme yapï¿½nï¿½z...');
       Abort;
     end;
 
@@ -808,7 +808,7 @@ begin
 
   UniMemo1.Lines.Add('Kontrol 2');
 
-  // AYNI CARÝ SKONTROLÜ
+  // AYNI CARï¿½ SKONTROLï¿½
   qSiparisTemp.Close;
   qSiparisTemp.SQL.Clear;
   qSiparisTemp.SQL.Add('SELECT * FROM SIPARIS_TEMP WHERE KULLANICI =:Kul ');
@@ -820,7 +820,7 @@ begin
     begin
       if qSiparisTemp.FieldByName('STHAR_ACIKLAMA').AsString <> mSiparis.FieldByName('STHAR_ACIKLAMA').AsString then
         begin
-          ShowMessage('Farklý Cari HEsap');
+          ShowMessage('Farklï¿½ Cari HEsap');
           Abort;
         end;
       qSiparisTemp.Next;
@@ -828,7 +828,7 @@ begin
 
   UniMemo1.Lines.Add('Kontrol 3');
 
-  // AYNI ÝNCKEYNO SKONTROLÜ
+  // AYNI ï¿½NCKEYNO SKONTROLï¿½
   qSiparisTemp.Close;
   qSiparisTemp.SQL.Clear;
   qSiparisTemp.SQL.Add('SELECT * FROM SIPARIS_TEMP WHERE KULLANICI =:Kul AND INCKEYNO =:inc ');
@@ -837,7 +837,7 @@ begin
   qSiparisTemp.Open;
   if qSiparisTemp.RecordCount = 1 then
     begin
-      ShowMessage('Bu satýr eklenmiþ.');
+      ShowMessage('Bu satï¿½r eklenmiï¿½.');
 
       qSiparisTemp.Close;
       qSiparisTemp.SQL.Clear;
@@ -894,7 +894,7 @@ begin
     except
       On E:Exception do
         begin
-          ShowMessage('Hata Oluþtu' + #13 + E.Message);
+          ShowMessage('Hata Oluï¿½tu' + #13 + E.Message);
           Abort;
         end;
 
@@ -1035,13 +1035,13 @@ begin
   +' AND (S.STHAR_TARIH BETWEEN :t1 AND :t2)';
 
   SL := TStringList.Create;
-  SL.Delimiter := ' ';//Boþluk
+  SL.Delimiter := ' ';//Boï¿½luk
   SL.DelimitedText := edCariKod.Text;
 
    if edCariKod.Text <> '' then begin
         for i:=0 to SL.Count-1 do begin
           CariAdi:=SL.Strings[i];
-          SQL:= SQL+' and ((S.STHAR_ACIKLAMA like''%'+CariAdi+'%'') or (DBO.TRK(C.CARI_ISIM) like''%'+CariAdi+'%'') or (S.FISNO like''%'+CariAdi+'%'')) ';
+          SQL:= SQL+' and ((S.STHAR_ACIKLAMA like''%'+CariAdi+'%'') or (' + Genel.xTrkExpr(qSiparis.Connection, 'C.CARI_ISIM') + ' like''%'+CariAdi+'%'') or (S.FISNO like''%'+CariAdi+'%'')) ';
         end;
 
         //   SQL :=SQL+' WHERE DBO.TRK(CARI_ISIM) LIKE ''%' + edCariKod.Text + '%'' ';
@@ -1072,8 +1072,8 @@ begin
   rgirsFat.Enabled := True;
   rgirsFat.ItemIndex := -1;
 
-  rgOdeme.Enabled := False; // 2024-08-12 de son yapýlan tleplerde deðiþtirildi. Ali.
-  rgOdeme.ItemIndex := 1;  // 2024-08-12 de son yapýlan tleplerde deðiþtirildi. Ali.
+  rgOdeme.Enabled := False; // 2024-08-12 de son yapï¿½lan tleplerde deï¿½iï¿½tirildi. Ali.
+  rgOdeme.ItemIndex := 1;  // 2024-08-12 de son yapï¿½lan tleplerde deï¿½iï¿½tirildi. Ali.
 
   rgDoviz.Enabled := True;
   rgDoviz.ItemIndex := -1;

@@ -9,7 +9,7 @@ uses
   DBAccess, Uni;
 
 const
-  CRM_SCHEMA_TARGET_VERSION = 34;
+  CRM_SCHEMA_TARGET_VERSION = 41;
 
 procedure CrmEnsureDatabase(AConn: TUniConnection);
 
@@ -1832,6 +1832,221 @@ begin
     'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (34, ''CRM tablo audit: DEGISIM_LOG rename + CRM_*_Log trigger'')');
 end;
 
+procedure CrmSchemaApplyMigration35(AConn: TUniConnection);
+begin
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.Kullanici'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.Kullanici'', ''EPOSTA'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.Kullanici ADD EPOSTA NVARCHAR(255) NULL');
+
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.PARAMETRE'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+  begin
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_MAIL_AKTIF'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn,
+        'ALTER TABLE dbo.PARAMETRE ADD CRM_MAIL_AKTIF INT NOT NULL CONSTRAINT DF_PARAM_CRM_MAIL_AKTIF DEFAULT (0)');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_MAIL_SMTP_HOST'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.PARAMETRE ADD CRM_MAIL_SMTP_HOST NVARCHAR(200) NULL');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_MAIL_SMTP_PORT'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn,
+        'ALTER TABLE dbo.PARAMETRE ADD CRM_MAIL_SMTP_PORT INT NOT NULL CONSTRAINT DF_PARAM_CRM_MAIL_PORT DEFAULT (587)');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_MAIL_KULLANICI'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.PARAMETRE ADD CRM_MAIL_KULLANICI NVARCHAR(200) NULL');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_MAIL_SIFRE'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.PARAMETRE ADD CRM_MAIL_SIFRE NVARCHAR(500) NULL');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_MAIL_GONDEREN_AD'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.PARAMETRE ADD CRM_MAIL_GONDEREN_AD NVARCHAR(200) NULL');
+    CrmExec(AConn,
+      'UPDATE dbo.PARAMETRE SET CRM_MAIL_SMTP_HOST = ''smtp.office365.com'' ' +
+      'WHERE CRM_MAIL_SMTP_HOST IS NULL OR LTRIM(RTRIM(CRM_MAIL_SMTP_HOST)) = ''''');
+    CrmExec(AConn,
+      'UPDATE dbo.PARAMETRE SET CRM_MAIL_SMTP_PORT = 587 WHERE CRM_MAIL_SMTP_PORT IS NULL OR CRM_MAIL_SMTP_PORT <= 0');
+  end;
+
+  CrmExec(AConn,
+    'IF OBJECT_ID(''dbo.CRM_MAIL_LOG'',''U'') IS NULL ' +
+    'CREATE TABLE dbo.CRM_MAIL_LOG (' +
+    'LOG_ID BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CRM_MAIL_LOG PRIMARY KEY, ' +
+    'GOREV_ID BIGINT NULL, AKTIVITE_ID BIGINT NULL, ALICI_EPOSTA NVARCHAR(255) NULL, ' +
+    'KONU NVARCHAR(500) NULL, DURUM VARCHAR(20) NOT NULL, HATA_MESAJI NVARCHAR(1000) NULL, ' +
+    'GONDERIM_UTC DATETIME2(3) NOT NULL CONSTRAINT DF_CRM_MAIL_LOG_UTC DEFAULT (SYSUTCDATETIME()))');
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = ''IX_CRM_MAIL_LOG_GOREV'' ' +
+    'AND object_id = OBJECT_ID(''dbo.CRM_MAIL_LOG'')) ' +
+    'CREATE INDEX IX_CRM_MAIL_LOG_GOREV ON dbo.CRM_MAIL_LOG (GOREV_ID, GONDERIM_UTC DESC)');
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 35) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (35, ''CRM gorev mail: Kullanici.EPOSTA, PARAMETRE mail, CRM_MAIL_LOG'')');
+end;
+
+procedure CrmSchemaApplyMigration36(AConn: TUniConnection);
+begin
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.Kullanici'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.Kullanici'', ''EPOSTA'') IS NULL THEN 0 ELSE 1 END') > 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.Kullanici ALTER COLUMN EPOSTA VARCHAR(255) NULL');
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 36) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (36, ''Kullanici.EPOSTA VARCHAR tip duzeltmesi'')');
+end;
+
+procedure CrmSchemaApplyMigration37(AConn: TUniConnection);
+begin
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.PARAMETRE'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_MAIL_USE_TLS'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn,
+        'ALTER TABLE dbo.PARAMETRE ADD CRM_MAIL_USE_TLS INT NOT NULL CONSTRAINT DF_PARAM_CRM_MAIL_TLS DEFAULT (1)');
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 37) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (37, ''PARAMETRE.CRM_MAIL_USE_TLS (ic SMTP TLS secimi)'')');
+end;
+
+procedure CrmSchemaApplyMigration38(AConn: TUniConnection);
+begin
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_TEKLIF'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+  begin
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_TEKLIF'', ''IPTAL_NEDEN'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.CRM_TEKLIF ADD IPTAL_NEDEN NVARCHAR(500) NULL');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_TEKLIF'', ''IPTAL_TARIHI'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.CRM_TEKLIF ADD IPTAL_TARIHI DATETIME2(3) NULL');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_TEKLIF'', ''IPTAL_KULLANICI_ID'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.CRM_TEKLIF ADD IPTAL_KULLANICI_ID INT NULL');
+  end;
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_AKTIVITE'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_AKTIVITE'', ''IPTAL_NEDEN'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.CRM_AKTIVITE ADD IPTAL_NEDEN NVARCHAR(500) NULL');
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.SIPARIS_BASLIK'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.SIPARIS_BASLIK'', ''IPTAL_NEDEN'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.SIPARIS_BASLIK ADD IPTAL_NEDEN NVARCHAR(500) NULL');
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 38) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (38, ''Teklif/siparis iptal nedeni ve CRM aktivite IPTAL_NEDEN'')');
+end;
+
+procedure CrmSchemaApplyMigration39(AConn: TUniConnection);
+begin
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.PARAMETRE'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''ROTA_ONAY_EPOSTA'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.PARAMETRE ADD ROTA_ONAY_EPOSTA NVARCHAR(500) NULL');
+
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_ROTA_PLAN'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+  begin
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_ROTA_PLAN'', ''ONAY_TALEP_UTC'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.CRM_ROTA_PLAN ADD ONAY_TALEP_UTC DATETIME2(3) NULL');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.check_constraints WHERE parent_object_id = OBJECT_ID(''dbo.CRM_ROTA_PLAN'') AND name = ''CK_CRM_ROTA_DURUM'') THEN 1 ELSE 0 END') > 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.CRM_ROTA_PLAN DROP CONSTRAINT CK_CRM_ROTA_DURUM');
+    CrmExec(AConn,
+      'ALTER TABLE dbo.CRM_ROTA_PLAN ADD CONSTRAINT CK_CRM_ROTA_DURUM CHECK (DURUM IN (''TASLAK'', ''ONAY_BEKLIYOR'', ''ONAYLI'', ''IPTAL''))');
+  end;
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 39) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (39, ''Rota ONAY_BEKLIYOR, ONAY_TALEP_UTC, ROTA_ONAY_EPOSTA'')');
+end;
+
+procedure CrmSchemaApplyMigration40(AConn: TUniConnection);
+begin
+  CrmExec(AConn,
+    'IF OBJECT_ID(''dbo.TRK'',''FN'') IS NULL ' +
+    'EXEC(''CREATE FUNCTION dbo.TRK(@S NVARCHAR(MAX)) RETURNS NVARCHAR(MAX) AS BEGIN RETURN @S END'')');
+
+  CrmExec(AConn,
+    'ALTER FUNCTION dbo.TRK(@S NVARCHAR(MAX)) RETURNS NVARCHAR(MAX) AS BEGIN ' +
+    'DECLARE @R NVARCHAR(MAX); ' +
+    'SET @R = ISNULL(@S, ''''); ' +
+    'SET @R = UPPER(@R); ' +
+    'SET @R = REPLACE(@R, N''İ'', N''I''); ' +
+    'SET @R = REPLACE(@R, N''I'', N''I''); ' +
+    'SET @R = REPLACE(@R, N''Ş'', N''S''); ' +
+    'SET @R = REPLACE(@R, N''Ğ'', N''G''); ' +
+    'SET @R = REPLACE(@R, N''Ü'', N''U''); ' +
+    'SET @R = REPLACE(@R, N''Ö'', N''O''); ' +
+    'SET @R = REPLACE(@R, N''Ç'', N''C''); ' +
+    'RETURN @R; END');
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 40) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (40, ''dbo.TRK normalize fonksiyonu eklendi'')');
+end;
+
+procedure CrmSchemaApplyMigration41(AConn: TUniConnection);
+begin
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.PARAMETRE'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+  begin
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_OZET_MAIL_AKTIF'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn,
+        'ALTER TABLE dbo.PARAMETRE ADD CRM_OZET_MAIL_AKTIF INT NOT NULL CONSTRAINT DF_PARAM_CRM_OZET_AKTIF DEFAULT (0)');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_OZET_MAIL_SAAT'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn,
+        'ALTER TABLE dbo.PARAMETRE ADD CRM_OZET_MAIL_SAAT VARCHAR(5) NULL');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_OZET_MAIL_ALICILAR'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn,
+        'ALTER TABLE dbo.PARAMETRE ADD CRM_OZET_MAIL_ALICILAR NVARCHAR(500) NULL');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_APP_BASE_URL'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn,
+        'ALTER TABLE dbo.PARAMETRE ADD CRM_APP_BASE_URL NVARCHAR(300) NULL');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.PARAMETRE'', ''CRM_OZET_SON_GONDERIM_TARIH'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn,
+        'ALTER TABLE dbo.PARAMETRE ADD CRM_OZET_SON_GONDERIM_TARIH DATE NULL');
+    CrmExec(AConn,
+      'UPDATE dbo.PARAMETRE SET CRM_OZET_MAIL_SAAT = ''18:00'' ' +
+      'WHERE CRM_OZET_MAIL_SAAT IS NULL OR LTRIM(RTRIM(CRM_OZET_MAIL_SAAT)) = ''''');
+  end;
+
+  if CrmScalarInt(AConn,
+    'SELECT COUNT(*) FROM sys.tables WHERE name = ''FormName'' AND schema_id = SCHEMA_ID(''dbo'')') > 0 then
+    CrmExec(AConn,
+      'INSERT INTO dbo.FormName (FormName, FormCaption) SELECT v.FN, v.FC FROM (VALUES ' +
+      '(''CrmGunlukOzet'', ''CRM - Gunluk Ozet'')) AS v(FN, FC) ' +
+      'WHERE NOT EXISTS (SELECT 1 FROM dbo.FormName f WHERE f.FormName = v.FN)');
+
+  if (CrmScalarInt(AConn,
+    'SELECT COUNT(*) FROM sys.tables WHERE name = ''YETKI'' AND schema_id = SCHEMA_ID(''dbo'')') > 0) and
+     (CrmScalarInt(AConn,
+    'SELECT COUNT(*) FROM sys.tables WHERE name = ''KULLANICIGRUP'' AND schema_id = SCHEMA_ID(''dbo'')') > 0) then
+    CrmExec(AConn,
+      'INSERT INTO dbo.YETKI (KullaniciGrupID, FormName, Gor, Sil, Degistir, Kaydet) ' +
+      'SELECT g.KullaniciGrupID, ''CrmGunlukOzet'', 1, 1, 1, 1 FROM dbo.KULLANICIGRUP g ' +
+      'WHERE NOT EXISTS (SELECT 1 FROM dbo.YETKI y WHERE y.KullaniciGrupID = g.KullaniciGrupID AND y.FormName = ''CrmGunlukOzet'')');
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 41) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (41, ''Gunluk ozet dashboard + 18:00 ozet mail parametreleri'')');
+end;
+
 procedure CrmSchemaApplyMigration(const AConn: TUniConnection; AVersion: Integer);
 begin
   case AVersion of
@@ -1869,6 +2084,13 @@ begin
     32: CrmSchemaApplyMigration32(AConn);
     33: CrmSchemaApplyMigration33(AConn);
     34: CrmSchemaApplyMigration34(AConn);
+    35: CrmSchemaApplyMigration35(AConn);
+    36: CrmSchemaApplyMigration36(AConn);
+    37: CrmSchemaApplyMigration37(AConn);
+    38: CrmSchemaApplyMigration38(AConn);
+    39: CrmSchemaApplyMigration39(AConn);
+    40: CrmSchemaApplyMigration40(AConn);
+    41: CrmSchemaApplyMigration41(AConn);
   else
     raise Exception.CreateFmt('CRM sema: bilinmeyen migrasyon surumu %d', [AVersion]);
   end;

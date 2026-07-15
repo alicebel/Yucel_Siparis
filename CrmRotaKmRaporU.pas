@@ -156,6 +156,7 @@ begin
   begin
     cbDurum.Items.Add('(T'#252'm'#252')');
     cbDurum.Items.Add('TASLAK');
+    cbDurum.Items.Add('ONAY_BEKLIYOR');
     cbDurum.Items.Add('ONAYLI');
     cbDurum.Items.Add('IPTAL');
     cbDurum.ItemIndex := 0;

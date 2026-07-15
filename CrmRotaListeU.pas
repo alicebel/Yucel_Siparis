@@ -6,7 +6,7 @@ uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics,
   Controls, Forms, uniGUITypes, uniGUIAbstractClasses,
   uniGUIClasses, uniGUIForm, uniGUIBaseClasses, uniPanel, uniLabel,
-  uniEdit, uniButton, uniSweetAlert,
+  uniEdit, uniButton, uniSweetAlert, uniComboBox,
   uniBasicGrid, uniDBGrid, Data.DB, MemDS, DBAccess, Uni;
 
 type
@@ -27,6 +27,8 @@ type
     qExec: TUniQuery;
     saSil: TUniSweetAlert;
     saSilOk: TUniSweetAlert;
+    lblFiltDurum: TUniLabel;
+    cbFiltDurum: TUniComboBox;
     procedure UniFormShow(Sender: TObject);
     procedure btnListeleClick(Sender: TObject);
     procedure btnYeniClick(Sender: TObject);
@@ -162,11 +164,15 @@ begin
       'WHERE RP.ROTA_ID = R.ROTA_ID AND RP.KULLANICI_ID = :KUL)';
   if Trim(edFiltBaslik.Text) <> '' then
     qList.SQL.Text := qList.SQL.Text + ' AND R.BASLIK LIKE :BAS';
+  if (cbFiltDurum.ItemIndex > 0) and (cbFiltDurum.ItemIndex < cbFiltDurum.Items.Count) then
+    qList.SQL.Text := qList.SQL.Text + ' AND R.DURUM = :DURUM';
   qList.SQL.Text := qList.SQL.Text + ' ORDER BY R.ROTA_ID DESC';
   if Tmp.xKullaniciAdmin <> 1 then
     qList.ParamByName('KUL').AsInteger := Tmp.xKullaniciID;
   if Trim(edFiltBaslik.Text) <> '' then
     qList.ParamByName('BAS').AsString := '%' + Trim(edFiltBaslik.Text) + '%';
+  if (cbFiltDurum.ItemIndex > 0) and (cbFiltDurum.ItemIndex < cbFiltDurum.Items.Count) then
+    qList.ParamByName('DURUM').AsString := cbFiltDurum.Items[cbFiltDurum.ItemIndex];
   qList.Open;
 end;
 
@@ -179,6 +185,18 @@ end;
 
 procedure TfrmCrmRotaListe.UniFormShow(Sender: TObject);
 begin
+  if cbFiltDurum.Items.Count = 0 then
+  begin
+    cbFiltDurum.Items.Add('(T'#252'm'#252')');
+    cbFiltDurum.Items.Add('TASLAK');
+    cbFiltDurum.Items.Add('ONAY_BEKLIYOR');
+    cbFiltDurum.Items.Add('ONAYLI');
+    cbFiltDurum.Items.Add('IPTAL');
+    if Tmp.xKullaniciAdmin = 1 then
+      cbFiltDurum.ItemIndex := 2
+    else
+      cbFiltDurum.ItemIndex := 0;
+  end;
   btnListeleClick(Sender);
 end;
 

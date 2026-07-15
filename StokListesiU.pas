@@ -126,7 +126,7 @@ begin
 //        +' ,ISNULL((SELECT MIKTAR1_BAKIYE FROM HV_STOK_DEPO_BAKIYE P WITH(NOLOCK) WHERE (P.SUBE_KODU = '''+ IntToStr(Tmp.xSubeKodu) +''') AND (P.STOK_KODU = S.STOK_KODU) AND (DEPO_KODU = 200)),0) AS DEPO_200 '
 //        +' FROM TBLSTSABIT S where S.STOK_KODU = S.STOK_KODU ';
   SL := TStringList.Create;
-  SL.Delimiter := ' ';//Boþluk
+  SL.Delimiter := ' ';//Boï¿½luk
   SL.DelimitedText := edCariKod.Text;
 
 //  SQL:= SQL+' and ((S.SUBE_KODU = '''+ IntToStr(xSubeKodu) +''')) ';
@@ -134,7 +134,7 @@ begin
       if edCariKod.Text <> '' then begin
         for i:=0 to SL.Count-1 do begin
           CariAdi:=SL.Strings[i];
-          SQL:= SQL+' and ((S.STOK_KODU like''%'+CariAdi+'%'') OR (DBO.TRK(S.STOK_ADI) like''%'+CariAdi+'%'')) ';
+          SQL:= SQL+' and ((S.STOK_KODU like''%'+CariAdi+'%'') OR (' + Genel.xTrkExpr(qStokListesi.Connection, 'S.STOK_ADI') + ' like''%'+CariAdi+'%'')) ';
         end;
       end;
 
@@ -177,7 +177,7 @@ procedure TfrmStokListesi.UniButton1Click(Sender: TObject);
 begin
 //  if qSiparisListesi.FieldByName('NetsisSiparisNo').AsString <> '' then
 //    begin
-//      UniMainModule.saHata.Show('Netsis e gönderilen sipariþ günellenemez.');
+//      UniMainModule.saHata.Show('Netsis e gï¿½nderilen sipariï¿½ gï¿½nellenemez.');
 //      Abort;
 //    end;
 //

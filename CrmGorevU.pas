@@ -164,7 +164,7 @@ implementation
 uses
   System.DateUtils,
   uniGUIApplication, MainModule, DMU, TmpU, CrmCariSecU, CrmSiparisSecU, CrmBaglantiDurumU,
-  CrmAktiviteLogU, CrmPotSecU, CrmRotaGorevU, ServerModule, Main;
+  CrmAktiviteLogU, CrmPotSecU, CrmRotaGorevU, CrmMailU, ServerModule, Main;
 
 procedure TfrmCrmGorev.btnCariBulClick(Sender: TObject);
 var
@@ -483,8 +483,8 @@ begin
   edSiparis.Text := '';
   lblSiparisTar.Caption := '';
   lblSiparisAcik.Caption := '';
-  dtAktivite.DateTime := Now;
-  dtBitis.DateTime := Now;
+  CrmDateTimePickerSimdi(dtAktivite);
+  CrmDateTimePickerSimdi(dtBitis);
   edSureDakika.Text := '';
   YukleOncelik;
   AcDurumLookup;
@@ -592,12 +592,12 @@ begin
   lblSiparisTar.Caption := '';
   lblSiparisAcik.Caption := '';
   if qLoad.FieldByName('AKTIVITE_TARIHI').IsNull then
-    dtAktivite.DateTime := Now
+    CrmDateTimePickerSimdi(dtAktivite)
   else
     dtAktivite.DateTime := qLoad.FieldByName('AKTIVITE_TARIHI').AsDateTime;
   if qLoad.FieldByName('BITIS_TARIHI').IsNull then
   begin
-    dtBitis.DateTime := Now;
+    CrmDateTimePickerSimdi(dtBitis);
     FBitisTarihiAktif := False;
     edSureDakika.Text := '';
   end
@@ -833,7 +833,6 @@ procedure TfrmCrmGorev.UniFormShow(Sender: TObject);
 var
   PrefTeklif, PrefPot: Int64;
 begin
-  GorevTarihPickerFormat;
   EnsureEkUpload;
   KullanicilariAc;
   FAktiviteId := StrToInt64Def(Trim(Hint), 0);
@@ -842,7 +841,10 @@ begin
   Tmp.xCrmYeniGorevTeklifId := 0;
   Tmp.xCrmYeniGorevPotId := 0;
   if FAktiviteId > 0 then
-    YukleGorev
+  begin
+    GorevTarihPickerFormat;
+    YukleGorev;
+  end
   else
   begin
     YeniGorevState;
@@ -863,6 +865,8 @@ var
   OldKonu, OldAcik, OldDurAd, OldAktTarStr, OldBitisStr, OldAtananAd: string;
   OldDurId, OldAtananId: Int64;
   OldTamam: Boolean;
+  YeniAtananId: Integer;
+  GorevId: Int64;
 begin
   Result := False;
   IsNew := FAktiviteId <= 0;
@@ -1087,6 +1091,23 @@ begin
   begin
     GorevLogKaydet(IsNew, OldKonu, OldAcik, OldDurAd, OldAktTarStr, OldBitisStr, OldAtananAd, OldTamam);
     TarihceYukle;
+
+    YeniAtananId := 0;
+    if not (VarIsEmpty(lkAtanan.KeyValue) or VarIsNull(lkAtanan.KeyValue)) then
+      YeniAtananId := lkAtanan.KeyValue;
+    if (YeniAtananId > 0) and (YeniAtananId <> OldAtananId) then
+    begin
+      GorevId := 0;
+      qLoad.Close;
+      qLoad.SQL.Text := 'SELECT GOREV_ID FROM dbo.CRM_GOREV WHERE AKTIVITE_ID = :AID';
+      qLoad.ParamByName('AID').AsLargeInt := FAktiviteId;
+      qLoad.Open;
+      if not qLoad.IsEmpty then
+        GorevId := qLoad.FieldByName('GOREV_ID').AsLargeInt;
+      qLoad.Close;
+      CrmGorevAtamaMailGonder(frmDM.conAsya, Tmp.xSubeKodu, GorevId, FAktiviteId,
+        YeniAtananId, Tmp.xKullaniciID);
+    end;
   end;
 
   UniMainModule.saKaydet.Show('G' + #$00F6 + 'rev kaydedildi.');

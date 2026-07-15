@@ -34,8 +34,12 @@ type
   private
     FRangeBas: TDateTime;
     FRangeBit: TDateTime;
+    FVisibleMonth: TDateTime;
+    FCalIframeReady: Boolean;
     procedure TakvimHtmlGoster(const AEventsJson: string);
+    procedure TakvimEtkinlikleriGoster(const AEventsJson: string);
     procedure TakvimWebKancalari;
+    procedure GuncelleVisibleMonth;
     procedure PersonelComboYukle;
     function ParamsStr(const Params: TUniStrings; const Key: string): string;
     function ParseIsoDatePrefix(const S: string; out ADt: TDateTime): Boolean;
@@ -215,8 +219,8 @@ begin
   EvJson := AEventsJson;
   if EvJson = '' then
     EvJson := '[]';
-  InitialDate := FormatDateTime('yyyy-mm-dd', FRangeBas);
-  if YearOf(FRangeBas) < 2000 then
+  InitialDate := FormatDateTime('yyyy-mm-dd', FVisibleMonth);
+  if YearOf(FVisibleMonth) < 2000 then
     InitialDate := FormatDateTime('yyyy-mm-dd', Date);
   Fn := 'crm_cal_' + IntToStr(GetTickCount) + '_' + IntToStr(Random(99999)) + '.html';
   Html :=
@@ -238,7 +242,7 @@ begin
     'eventTimeFormat:{hour:"2-digit",minute:"2-digit",hour12:false},events:initialEvents,'#10 +
     'datesSet:function(arg){var s=arg.startStr,e=arg.endStr;function pm(){try{window.parent.postMessage({__crmCalRange:1,start:s,end:e},"*");}catch(x){}}pm();setTimeout(pm,300);},'#10 +
     'eventClick:function(info){try{window.parent.postMessage({__crmCalClick:1,id:info.event.id,kind:(info.event.extendedProps.kind||"")},"*");}catch(e){}}'#10 +
-    '}); calendar.render();'#10 +
+    '}); calendar.render(); window.calendar=calendar;'#10 +
     '});'#10 +
     '</script></body></html>';
 
@@ -250,6 +254,37 @@ begin
     Sl.Free;
   end;
   urlCal.URL := UniServerModule.LocalCacheURL + Fn;
+end;
+
+procedure TfrmCrmTakvim.GuncelleVisibleMonth;
+begin
+  if (FRangeBas > 0) and (YearOf(FRangeBas) >= 2000) then
+    FVisibleMonth := Trunc(StartOfTheMonth(FRangeBas + 14))
+  else
+    FVisibleMonth := Trunc(StartOfTheMonth(Now));
+end;
+
+procedure TfrmCrmTakvim.TakvimEtkinlikleriGoster(const AEventsJson: string);
+var
+  Json, EncJson: string;
+begin
+  Json := AEventsJson;
+  if Json = '' then
+    Json := '[]';
+  if UniSession = nil then
+    Exit;
+  EncJson := TNetEncoding.URL.Encode(Json);
+  UniSession.AddJS(
+    'try{' +
+    '(function(){var j=decodeURIComponent("' + EncJson + '");' +
+    'function push(){try{' +
+    'var cmp=Ext.ComponentQuery.query("[name=urlCal]")[0];' +
+    'if(cmp&&cmp.getFrame()&&cmp.getFrame().contentWindow&&cmp.getFrame().contentWindow.calendar){' +
+    'cmp.getFrame().contentWindow.calendar.removeAllEvents();' +
+    'cmp.getFrame().contentWindow.calendar.addEventSource(JSON.parse(j));return true;}' +
+    '}catch(e){}return false;}' +
+    'if(!push())Ext.defer(push,400);})();' +
+    '}catch(e){}');
 end;
 
 procedure TfrmCrmTakvim.TakvimWebKancalari;
@@ -275,8 +310,10 @@ begin
   chkGorev.Checked := True;
   chkTamamlanan.Checked := False;
   PersonelComboYukle;
+  FCalIframeReady := False;
   FRangeBas := Trunc(StartOfTheMonth(Now));
   FRangeBit := Trunc(EndOfTheMonth(Now)) + 1;
+  GuncelleVisibleMonth;
   TakvimWebKancalari;
   EtkinlikleriYukle;
 end;
@@ -320,6 +357,7 @@ begin
       else
         FRangeBit := Trunc(EndOfTheMonth(Now)) + 1;
     end;
+    GuncelleVisibleMonth;
     if (Trunc(OldBas) = Trunc(FRangeBas)) and (Trunc(OldBit) = Trunc(FRangeBit)) then
       Exit;
     EtkinlikleriYukle;
@@ -343,6 +381,7 @@ begin
   begin
     FRangeBas := Trunc(StartOfTheMonth(Now));
     FRangeBit := Trunc(EndOfTheMonth(Now)) + 1;
+    GuncelleVisibleMonth;
   end;
 
   IncAkt := Ord(chkAktivite.Checked);
@@ -434,7 +473,13 @@ begin
   end;
   qEvt.Close;
   Json := Json + ']';
-  TakvimHtmlGoster(Json);
+  if FCalIframeReady then
+    TakvimEtkinlikleriGoster(Json)
+  else
+  begin
+    TakvimHtmlGoster(Json);
+    FCalIframeReady := True;
+  end;
 end;
 
 procedure TfrmCrmTakvim.KayitAc(const AId: Int64; const AKind: string);

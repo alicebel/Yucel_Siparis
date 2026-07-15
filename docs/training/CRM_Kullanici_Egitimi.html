@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Yücel CRM — Kullanıcı Eğitim Kılavuzu</title>
+  <style>
+    @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", Calibri, Arial, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.45;
+      color: #1a1a1a;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 12mm 10mm;
+    }
+    h1 {
+      font-size: 22pt;
+      color: #b22222;
+      margin: 0 0 4px 0;
+      border-bottom: 3px solid #b22222;
+      padding-bottom: 8px;
+    }
+    .subtitle { color: #555; font-size: 11pt; margin-bottom: 20px; }
+    h2 {
+      font-size: 13pt;
+      color: #b22222;
+      margin: 22px 0 8px 0;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      color: #333;
+      margin: 14px 0 6px 0;
+      page-break-after: avoid;
+    }
+    p { margin: 6px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 9.5pt;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f5e6e6; color: #8b0000; font-weight: 600; }
+    tr:nth-child(even) td { background: #fafafa; }
+    .highlight {
+      background: #fff8e6;
+      border-left: 4px solid #e6a800;
+      padding: 10px 12px;
+      margin: 12px 0;
+      page-break-inside: avoid;
+    }
+    .quote {
+      background: #f0f7ff;
+      border-left: 4px solid #2c6fad;
+      padding: 10px 12px;
+      margin: 12px 0;
+      font-style: italic;
+      page-break-inside: avoid;
+    }
+    ul, ol { margin: 6px 0 10px 0; padding-left: 22px; }
+    li { margin: 3px 0; }
+    .checklist { list-style: none; padding-left: 0; }
+    .checklist li::before { content: "☐ "; color: #b22222; font-weight: bold; }
+    .two-col { display: flex; gap: 16px; flex-wrap: wrap; }
+    .two-col > div { flex: 1; min-width: 45%; }
+    .footer {
+      margin-top: 24px;
+      padding-top: 10px;
+      border-top: 1px solid #ddd;
+      font-size: 8.5pt;
+      color: #777;
+      text-align: center;
+    }
+    .page-break { page-break-before: always; }
+    .tag {
+      display: inline-block;
+      background: #b22222;
+      color: white;
+      font-size: 8pt;
+      padding: 2px 8px;
+      border-radius: 3px;
+      margin-right: 6px;
+    }
+    .steps { counter-reset: step; list-style: none; padding-left: 0; }
+    .steps li {
+      counter-increment: step;
+      margin: 8px 0;
+      padding-left: 32px;
+      position: relative;
+    }
+    .steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      background: #b22222;
+      color: white;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 22px;
+      font-size: 9pt;
+      font-weight: bold;
+    }
+    @media print {
+      body { padding: 0; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>Yücel CRM — Kullanıcı Eğitim Kılavuzu</h1>
+<p class="subtitle">İlk kullanıcı eğitimi · Saha ve ofis personeli · Haziran 2026</p>
+
+<div class="highlight">
+  <strong>Bu kılavuzun amacı:</strong> CRM modülünü günlük işinize entegre etmenizi kolaylaştırmak.
+  Mükemmel kayıt değil, <strong>düzenli ve kısa kayıt</strong> hedeflenir.
+</div>
+
+<h2>1. CRM Nedir, Neden Kullanıyoruz?</h2>
+<p>
+  Yücel CRM; müşteri görüşmelerinizi, ziyaretlerinizi, görevlerinizi ve potansiyel müşteri bilgilerinizi
+  tek bir yerde toplar. Excel listeleri, WhatsApp notları veya hafızaya bırakılan bilgiler yerine
+  <strong>ortak ve aranabilir bir kayıt</strong> oluşturur.
+</p>
+<ul>
+  <li>Müşteriyle ne konuşulduğu, ne zaman görüşüldüğü kayıt altında kalır.</li>
+  <li>Size atanan işler <strong>e-posta ile bildirilir</strong> (e-posta adresiniz tanımlıysa).</li>
+  <li>Yönetim, saha hareketliliğini liste, takvim ve raporlarla takip edebilir.</li>
+  <li>Netsis cari ve potansiyel müşteri kayıtlarıyla bağlantı kurulabilir.</li>
+</ul>
+
+<div class="quote">
+  “CRM sizi denetlemek için değil; işinizi kolaylaştırmak ve müşteri geçmişini kaybetmemek için var.”
+</div>
+
+<h2>2. En Önemli Kavram: Aktivite ve Görev Farkı</h2>
+<p>Bu ayrımı öğrenmek, CRM’i rahat kullanmanın anahtarıdır.</p>
+
+<table>
+  <tr>
+    <th style="width:22%">Özellik</th>
+    <th style="width:39%">Aktivite</th>
+    <th style="width:39%">Görev</th>
+  </tr>
+  <tr>
+    <td><strong>Ne işe yarar?</strong></td>
+    <td>Yaptığınız veya planladığınız işin kaydı (ziyaret, arama, toplantı vb.)</td>
+    <td>Belirli bir kişiye atanan, bitiş tarihi olan iş</td>
+  </tr>
+  <tr>
+    <td><strong>Kim yapar?</strong></td>
+    <td><strong>Yapan</strong> = kaydı oluşturan kişi (otomatik gelir)</td>
+    <td><strong>Atanan</strong> = işi yapacak kişi (siz seçersiniz)</td>
+  </tr>
+  <tr>
+    <td><strong>Ne zaman?</strong></td>
+    <td>Görüşme öncesi plan veya sonrası kayıt</td>
+    <td>“Şunu yap, şu tarihe kadar bitir” tipi işler</td>
+  </tr>
+  <tr>
+    <td><strong>Bildirim</strong></td>
+    <td>E-posta bildirimi yok</td>
+    <td>Atanan kişiye <strong>e-posta gider</strong></td>
+  </tr>
+  <tr>
+    <td><strong>Liste ekranı</strong></td>
+    <td>Aktivite Listesi</td>
+    <td>Görev Listesi</td>
+  </tr>
+</table>
+
+<div class="highlight">
+  <strong>Pratik kural:</strong> Müşteriyle konuştunuz mu? → <strong>Aktivite</strong> açın.<br>
+  Birine iş atadınız mı? → <strong>Görev</strong> açın ve <strong>Atanan</strong> kişiyi seçin.
+</div>
+
+<h2>3. CRM Menüsü — Günlük Kullanım</h2>
+
+<h3><span class="tag">İşlemler</span> Yeni kayıt açma</h3>
+<table>
+  <tr><th>Menü</th><th>Ne zaman kullanılır?</th></tr>
+  <tr><td>Yeni Aktivite</td><td>Ziyaret, telefon, toplantı vb. kayıt</td></tr>
+  <tr><td>Yeni Görev</td><td>Personel atamalı, bitiş tarihli iş</td></tr>
+  <tr><td>Yeni Potansiyel Müşteri</td><td>Henüz Netsis carisi olmayan yeni firma / lead</td></tr>
+  <tr><td>Yeni Rota Planlaması</td><td>Çok duraklı saha rotası (ileri seviye)</td></tr>
+</table>
+
+<h3><span class="tag">Listeler</span> Kayıtları bulma ve açma</h3>
+<table>
+  <tr><th>Menü</th><th>Ne zaman kullanılır?</th></tr>
+  <tr><td>Aktivite Listesi</td><td>Tüm aktiviteleri filtreleyerek arama</td></tr>
+  <tr><td>Görev Listesi</td><td>Atanan kişi, durum, bitiş tarihi ile görev takibi</td></tr>
+  <tr><td>Potansiyel Müşteri Listesi</td><td>Lead kayıtlarını listeleme</td></tr>
+  <tr><td>Tanımlı Rota Planlamaları</td><td>Onaylı / taslak rotalar</td></tr>
+  <tr><td>Netsis Cari GPS</td><td>Cari konum bilgileri</td></tr>
+</table>
+
+<h3><span class="tag">Raporlar</span> Özet ve analiz</h3>
+<table>
+  <tr><th>Menü</th><th>Ne zaman kullanılır?</th></tr>
+  <tr><td>Cari CRM Özeti</td><td>Bir carinin tüm CRM geçmişi</td></tr>
+  <tr><td>Kontrol Listesi Raporu</td><td>Soru-cevap tamamlama durumu</td></tr>
+  <tr><td>Takvim</td><td>Günlük / haftalık / aylık plan görünümü</td></tr>
+  <tr><td>Aktivite Raporu</td><td>Durum, gecikme, personel özeti</td></tr>
+  <tr><td>Aktivite Tarihçe</td><td>Alan değişiklik geçmişi</td></tr>
+  <tr><td>Personel Performans</td><td>Personel bazlı özet</td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<h2>4. Aktivite Kartı — Adım Adım</h2>
+
+<p><strong>Ekran:</strong> CRM Menü → Yeni Aktivite (veya listeden Kaydı Aç)</p>
+
+<h3>Genel sekmesi — zorunlu / önemli alanlar</h3>
+<table>
+  <tr><th>Alan</th><th>Açıklama</th></tr>
+  <tr><td>Tip</td><td>Ziyaret, arama, toplantı vb. (parametrelerden gelir)</td></tr>
+  <tr><td>Konu</td><td>Kısa başlık — “ABC Ltd. fiyat görüşmesi” gibi</td></tr>
+  <tr><td>Açıklama</td><td>Görüşme notları, kararlar, sonraki adım</td></tr>
+  <tr><td>Cari / Potansiyel</td><td>En az birini bağlayın; Cari Bul / Potansiyel Seç ile</td></tr>
+  <tr><td>Başlangıç / Bitiş Tarihi</td><td>Otomatik bugünün tarih ve saati gelir; gerekirse değiştirin</td></tr>
+  <tr><td>Süre (dk)</td><td>Girilirse bitiş tarihi otomatik hesaplanır</td></tr>
+  <tr><td>Durum</td><td>Planlandı, tamamlandı vb.</td></tr>
+  <tr><td>Yapan</td><td>Kaydı açan kişi — değiştirilemez</td></tr>
+</table>
+
+<h3>Diğer sekmeler</h3>
+<ul>
+  <li><strong>Kontrol Listesi:</strong> Aktivite tipine bağlı zorunlu sorular (kapanışta doldurulmalı)</li>
+  <li><strong>Ekler:</strong> Fotoğraf, PDF, sunum dosyası ekleme</li>
+  <li><strong>Tarihçe:</strong> Kim, ne zaman, hangi alanı değiştirdi</li>
+</ul>
+
+<h2>5. Görev Kartı — Adım Adım</h2>
+
+<p><strong>Ekran:</strong> CRM Menü → Yeni Görev</p>
+
+<table>
+  <tr><th>Alan</th><th>Açıklama</th></tr>
+  <tr><td>Konu</td><td>Görevin kısa tanımı</td></tr>
+  <tr><td>Atanan</td><td>İşi yapacak personel — <strong>değişince e-posta gider</strong></td></tr>
+  <tr><td>Bitiş Tarihi</td><td>Planlanan tamamlanma tarihi ve saati</td></tr>
+  <tr><td>Öncelik</td><td>Normal / yüksek vb.</td></tr>
+  <tr><td>Cari / Potansiyel</td><td>İlgili müşteri bağlantısı</td></tr>
+  <tr><td>Durum</td><td>Açık, tamamlandı vb.</td></tr>
+</table>
+
+<div class="highlight">
+  <strong>E-posta bildirimi:</strong> Bir göreve personel atandığında veya atanan değiştiğinde,
+  o kişinin kullanıcı kartındaki <strong>E-posta</strong> adresine “Yücel CRM” başlıklı bilgi maili gider.
+  Mail gelmiyorsa IT / yöneticinize e-posta adresinizin tanımlı olup olmadığını sorun.
+</div>
+
+<h2>6. Canlı Demo Senaryosu (Eğitimde Uygulanacak)</h2>
+
+<ol class="steps">
+  <li><strong>Potansiyel Müşteri Listesi</strong> → örnek firmayı açın veya yeni potansiyel oluşturun.</li>
+  <li><strong>Yeni Aktivite</strong> → konu: “Telefon görüşmesi”, bugünün tarihi, kısa not yazın → Kaydet.</li>
+  <li><strong>Aktivite Listesi</strong> → az önceki kaydın listede göründüğünü kontrol edin.</li>
+  <li>Aynı firmadan <strong>Yeni Görev</strong> → bir katılımcıyı <strong>Atanan</strong> yapın, yarın bitiş tarihi verin → Kaydet.</li>
+  <li><strong>Görev Listesi</strong> → <strong>Atanan</strong> sütununda doğru ismin göründüğünü gösterin.</li>
+  <li>Atanan kişinin e-posta kutusunu kontrol edin (bildirim maili).</li>
+  <li><strong>Takvim</strong> → aynı kayıtların takvimde göründüğünü gösterin.</li>
+</ol>
+
+<div class="page-break"></div>
+
+<h2>7. Günlük Alışkanlık — İlk Hafta Görevleri</h2>
+
+<p>Eğitim sonrası her kullanıcı için minimum beklenti:</p>
+
+<table>
+  <tr><th>Gün</th><th>Yapılacak</th></tr>
+  <tr><td>1. gün</td><td>En az 1 aktivite kaydı aç (gerçek veya örnek müşteri)</td></tr>
+  <tr><td>2. gün</td><td>Bir meslektaşına 1 görev ata veya size atanan görevi aç</td></tr>
+  <tr><td>3. gün</td><td>Aktivite Listesi’nde son 7 günü filtrele, kendi kayıtlarını kontrol et</td></tr>
+  <tr><td>4. gün</td><td>Takvim ekranından haftalık planını gör</td></tr>
+  <tr><td>5. gün</td><td>Bir potansiyel müşteri kartını incele veya yeni lead ekle</td></tr>
+</table>
+
+<div class="quote">
+  “Müşteriden döndükten sonra 2 dakika: konu, tarih, müşteri — kayıt tamam.”
+</div>
+
+<h2>8. Rol Bazlı Özet</h2>
+
+<div class="two-col">
+  <div>
+    <h3>Saha personeli</h3>
+    <ul>
+      <li>Yeni Aktivite (günlük)</li>
+      <li>Görev Listesi (bana atananlar)</li>
+      <li>Takvim</li>
+      <li>Potansiyel Müşteri kartı</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Yönetici / koordinatör</h3>
+    <ul>
+      <li>Görev atama ve takip</li>
+      <li>Aktivite / Görev listeleri</li>
+      <li>Aktivite Raporu, Personel Performans</li>
+      <li>Cari CRM Özeti</li>
+    </ul>
+  </div>
+</div>
+
+<h2>9. Sık Sorulan Sorular</h2>
+
+<table>
+  <tr><th>Soru</th><th>Cevap</th></tr>
+  <tr>
+    <td>Görevler Aktivite Listesi’nde görünmüyor?</td>
+    <td>Normal. Görevler ayrı listedir → <strong>Görev Listesi</strong> ekranını kullanın.</td>
+  </tr>
+  <tr>
+    <td>Mail bildirimi gelmedi?</td>
+    <td>Kullanıcı kartınızda e-posta tanımlı mı kontrol edin. Spam klasörüne de bakın.</td>
+  </tr>
+  <tr>
+    <td>Tarih/saat yanlış görünüyor?</td>
+    <td>Yeni kayıtta otomatik bugün gelir. Elle değiştirmek için tarih ve saat alanlarını ayrı düzenleyin.</td>
+  </tr>
+  <tr>
+    <td>Cari ve potansiyel ikisini de seçebilir miyim?</td>
+    <td>Evet, ancak iş kuralına uygun kullanın; teklif/cari uyumu kontrol edilebilir.</td>
+  </tr>
+  <tr>
+    <td>Kayıt silebilir miyim?</td>
+    <td>Yetkinize bağlıdır. Çoğu durumda durum değiştirerek kapatmak tercih edilir.</td>
+  </tr>
+  <tr>
+    <td>Yardım nerede?</td>
+    <td>Birçok ekranın üst kısmında <strong>Yardım</strong> butonu vardır; ekrana özel açıklama açılır.</td>
+  </tr>
+</table>
+
+<h2>10. Eğitim Öncesi Kontrol Listesi (Yönetici / IT)</h2>
+
+<ul class="checklist">
+  <li>Tüm kullanıcılarda giriş bilgisi ve CRM menü yetkisi tanımlı</li>
+  <li>Kullanıcı kartlarında <strong>E-posta</strong> alanı dolu</li>
+  <li>Son yazılım sürümü sunucuya yüklendi</li>
+  <li>Demo için 1–2 test potansiyel / cari kaydı hazır</li>
+  <li>Tarayıcı: Chrome veya Edge önerilir</li>
+  <li>Görev atama maili önceden test edildi</li>
+  <li>Yardım dosyaları (help/html/crm) sunucuda mevcut</li>
+</ul>
+
+<h2>11. İlk Günde Detaya Girmeyin</h2>
+<p>Aşağıdaki konular ileriki eğitimlere bırakılabilir:</p>
+<ul>
+  <li>Kontrol listesi / soru seti tanımları (admin)</li>
+  <li>Rota planlama ve onay süreci</li>
+  <li>Tüm raporların detaylı yorumu</li>
+  <li>Teknik altyapı (sunucu, mail ayarları)</li>
+</ul>
+
+<div class="footer">
+  Yücel Kompozit · CRM Kullanıcı Eğitim Kılavuzu · Haziran 2026<br>
+  Uygulama içi yardım: ekran başlığındaki <strong>Yardım</strong> butonu
+</div>
+
+</body>
+</html>

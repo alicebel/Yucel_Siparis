@@ -339,8 +339,8 @@ object frmCrmRotaPlan: TfrmCrmRotaPlan
         Top = 8
         Width = 120
         Height = 28
-        Hint = 'Ba'#351'lang'#305#231' GPS noktas'#305'na g'#246're mesafe s'#305'ras'#305
-        Caption = 'Otomatik s'#305'rala'
+        Hint = 'Sube baslangic GPS noktasina gore en yakin komsu sirasi'
+        Caption = 'Sube GPS s'#305'rala'
         TabOrder = 6
         OnClick = btnOtomatikSiralaClick
       end
@@ -657,40 +657,93 @@ object frmCrmRotaPlan: TfrmCrmRotaPlan
       BorderStyle = ubsNone
       Caption = ''
       Color = 15790320
+      Layout = 'hbox'
       LayoutConfig.Width = '100%'
-      object btnKaydet: TUniButton
-        Left = 320
+      LayoutConfig.Padding = '8 8 8 8'
+      object btnRotaHarita: TUniButton
+        Left = 8
         Top = 8
-        Width = 140
+        Width = 130
+        Height = 36
+        Hint = ''
+        Caption = 'Rotay'#305' haritada'
+        TabOrder = 0
+        LayoutConfig.Margin = '0 8 0 0'
+        OnClick = btnRotaHaritaClick
+      end
+      object btnGoogleMaps: TUniButton
+        Left = 146
+        Top = 8
+        Width = 120
+        Height = 36
+        Hint = 'Sirali duraklari Google Maps navigasyonda ac'
+        Caption = 'Google Maps'
+        TabOrder = 1
+        LayoutConfig.Margin = '0 8 0 0'
+        OnClick = btnGoogleMapsClick
+      end
+      object btnIcsTakvim: TUniButton
+        Left = 274
+        Top = 8
+        Width = 110
+        Height = 36
+        Hint = 'Zaman planini telefon takvimine ICS olarak indir'
+        Caption = 'Takvime ICS'
+        TabOrder = 2
+        LayoutConfig.Margin = '0 8 0 0'
+        OnClick = btnIcsTakvimClick
+      end
+      object panFooterSpacer: TUniPanel
+        Left = 392
+        Top = 8
+        Width = 185
+        Height = 36
+        Hint = ''
+        TabOrder = 3
+        BorderStyle = ubsNone
+        Caption = ''
+        LayoutConfig.Flex = 1
+      end
+      object btnKaydet: TUniButton
+        Left = 585
+        Top = 8
+        Width = 120
         Height = 36
         Hint = ''
         Caption = 'Kaydet'
-        TabOrder = 0
+        TabOrder = 4
         ClientEvents.UniEvents.Strings = (
           
             'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'      sender.' +
             'xtype = '#39'button'#39';'#13#10'      sender.ui = '#39'primary'#39';'#13#10'}')
         ScreenMask.Enabled = True
+        LayoutConfig.Margin = '0 8 0 0'
         OnClick = btnKaydetClick
       end
-      object btnRotaHarita: TUniButton
-        Left = 480
+      object btnOnayaGonder: TUniButton
+        Left = 713
         Top = 8
-        Width = 180
+        Width = 120
         Height = 36
-        Hint = ''
-        Caption = 'Rotay'#305' haritada'
-        TabOrder = 1
-        OnClick = btnRotaHaritaClick
+        Hint = 'Rotayi yonetici onayina gonderir ve bilgilendirme maili atar'
+        Caption = 'Onaya g'#246'nder'
+        TabOrder = 5
+        ClientEvents.UniEvents.Strings = (
+          
+            'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'      sender.' +
+            'xtype = '#39'button'#39';'#13#10'      sender.ui = '#39'secondary'#39';'#13#10'}')
+        ScreenMask.Enabled = True
+        LayoutConfig.Margin = '0 8 0 0'
+        OnClick = btnOnayaGonderClick
       end
       object btnKapat: TUniButton
-        Left = 880
+        Left = 841
         Top = 8
         Width = 100
         Height = 36
         Hint = ''
         Caption = 'Kapat'
-        TabOrder = 2
+        TabOrder = 6
         OnClick = btnKapatClick
       end
     end

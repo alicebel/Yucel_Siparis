@@ -342,9 +342,9 @@ object frmCrmAktivite: TfrmCrmAktivite
             Width = 280
             Height = 27
             Hint = ''
-            DateTime = 46109.000000000000000000
+            DateTime = 45292.670659988430000000
             Kind = tUniDateTime
-            DateFormat = 'dd.mm.yyyy'
+            DateFormat = 'dd/MM/yyyy'
             TimeFormat = 'HH:mm'
             TabOrder = 12
             UseSystemFormats = False
@@ -385,9 +385,9 @@ object frmCrmAktivite: TfrmCrmAktivite
             Width = 280
             Height = 27
             Hint = ''
-            DateTime = 46109.000000000000000000
+            DateTime = 45292.670659988430000000
             Kind = tUniDateTime
-            DateFormat = 'dd.mm.yyyy'
+            DateFormat = 'dd/MM/yyyy'
             TimeFormat = 'HH:mm'
             TabOrder = 13
             UseSystemFormats = False

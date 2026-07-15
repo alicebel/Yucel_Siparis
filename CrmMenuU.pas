@@ -35,6 +35,7 @@ type
     btnAktiviteTarihce: TUniButton;
     btnRotaKmRapor: TUniButton;
     btnPersonelPerformans: TUniButton;
+    btnGunlukOzet: TUniButton;
     procedure btnYeniAktiviteClick(Sender: TObject);
     procedure btnYeniGorevClick(Sender: TObject);
     procedure btnAktiviteListesiClick(Sender: TObject);
@@ -54,6 +55,7 @@ type
     procedure btnAktiviteTarihceClick(Sender: TObject);
     procedure btnRotaKmRaporClick(Sender: TObject);
     procedure btnPersonelPerformansClick(Sender: TObject);
+    procedure btnGunlukOzetClick(Sender: TObject);
   private
   public
   end;
@@ -69,7 +71,7 @@ uses
   CrmAktiviteListeU, CrmGorevListeU, CrmTeklifU, CrmTeklifListeU, CrmCariOzetU,
   CrmPotansiyelU, CrmPotansiyelListeU, CrmRotaListeU, CrmRotaU, CrmCariGpsListeU,
   CrmSoruSetiU, CrmKontrolRaporU, CrmTakvimU, CrmAktiviteRaporU, CrmAktiviteTarihceU, CrmRotaKmRaporU,
-  CrmPersonelPerformansRaporU;
+  CrmPersonelPerformansRaporU, CrmGunlukOzetU;
 
 function frmCrmMenu: TfrmCrmMenu;
 begin
@@ -164,6 +166,11 @@ end;
 procedure TfrmCrmMenu.btnRotaKmRaporClick(Sender: TObject);
 begin
   xFormShow(TfrmCrmRotaKmRapor, 'CrmRotaKmRapor', 1, '');
+end;
+
+procedure TfrmCrmMenu.btnGunlukOzetClick(Sender: TObject);
+begin
+  xFormShow(TfrmCrmGunlukOzet, 'CrmGunlukOzet', 1, '');
 end;
 
 procedure TfrmCrmMenu.btnPersonelPerformansClick(Sender: TObject);

@@ -204,14 +204,14 @@ begin
    SQL := 'SELECT * FROM HV_CARI_LISTESI2 WHERE CARI_KOD = CARI_KOD ';
 
   SL := TStringList.Create;
-  SL.Delimiter := ' ';//Boþluk
+  SL.Delimiter := ' ';//Boï¿½luk
   SL.DelimitedText := edCariKod.Text;
 
    if edCariKod.Text <> '' then begin
         for i:=0 to SL.Count-1 do begin
           CariAdi:=SL.Strings[i];
 //          SQL:= SQL+' WHERE (DBO.TRK(C.CARI_KOD like''%'+edCariKod.Text+'%'')) or (DBO.TRK(C.CARI_ISIM) like''%'+edCariKod.Text+'%'') ';
-          SQL :=SQL+' AND DBO.TRK(CARI_ISIM) LIKE ''%' + edCariKod.Text + '%'' ';
+          SQL :=SQL+' AND ' + Genel.xTrkExpr(qCariListesi.Connection, 'CARI_ISIM') + ' LIKE ''%' + edCariKod.Text + '%'' ';
 
 //         SQL := 'SELECT * FROM HV_CARI_LISTESI ';
 //         SQL :=SQL+'  WHERE DBO.TRK(CARI_ISIM) LIKE ''%' + edCariKod.Text + '%'' ';

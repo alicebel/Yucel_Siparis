@@ -139,8 +139,22 @@ object frmParametreler: TfrmParametreler
         TabOrder = 2
         OnClick = btnYetkiliClick
       end
-      object btnBanka: TUniSpeedButton
+      object btnCrmMail: TUniSpeedButton
         Left = 202
+        Top = 4
+        Width = 100
+        Height = 24
+        Hint = ''
+        GroupIndex = 1
+        Caption = 'CRM Mail'
+        ParentColor = False
+        Color = clWindow
+        LayoutConfig.Margin = '3 3 3 3'
+        TabOrder = 4
+        OnClick = btnCrmMailClick
+      end
+      object btnBanka: TUniSpeedButton
+        Left = 308
         Top = 4
         Width = 89
         Height = 24
@@ -325,11 +339,15 @@ object frmParametreler: TfrmParametreler
           object UniSimplePanel1: TUniSimplePanel
             Left = 303
             Top = 17
-            Width = 260
-            Height = 432
+            Width = 280
+            Height = 480
             Hint = ''
             ParentColor = False
             TabOrder = 1
+            ClientEvents.UniEvents.Strings = (
+              
+                'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'  config.au' +
+                'toScroll = true;'#13#10'}')
             Layout = 'vbox'
             LayoutConfig.Height = '100%'
             LayoutConfig.Margin = '2 2 2 2'
@@ -477,6 +495,236 @@ object frmParametreler: TfrmParametreler
               FieldLabelWidth = 120
               LayoutConfig.Width = '100%'
               LayoutConfig.Margin = '3 3 3 3'
+            end
+            object edParamRotaOnayEposta: TUniEdit
+              Left = 12
+              Top = 412
+              Width = 220
+              Height = 22
+              Hint = 'Bos ise Admin kullanicilarin EPOSTA adresine gider. Virgul veya noktali virgul ile coklu adres.'
+              Text = ''
+              TabOrder = 20
+              FieldLabel = 'Rota onay e-posta'
+              FieldLabelWidth = 120
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+          end
+        end
+        object tabCrmMail: TUniTabSheet
+          Hint = ''
+          Caption = 'CRM Mail'
+          Layout = 'fit'
+          ExplicitLeft = 0
+          ExplicitTop = 0
+          ExplicitWidth = 256
+          ExplicitHeight = 128
+          object panCrmMail: TUniSimplePanel
+            Left = 0
+            Top = 0
+            Width = 520
+            Height = 560
+            Hint = ''
+            ParentColor = False
+            TabOrder = 0
+            ClientEvents.UniEvents.Strings = (
+              
+                'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'  config.au' +
+                'toScroll = true;'#13#10'}')
+            Layout = 'vbox'
+            LayoutConfig.Height = '100%'
+            LayoutConfig.Width = '100%'
+            LayoutConfig.Margin = '8 8 8 8'
+            object lblCrmMailBaslik: TUniLabel
+              Left = 12
+              Top = 8
+              Width = 320
+              Height = 17
+              Hint = ''
+              Caption = 'CRM g'#246'rev e-posta ('#351'irket SMTP)'
+              ParentFont = False
+              Font.Height = -15
+              Font.Style = [fsBold]
+              TabOrder = 0
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '5 5 5 5'
+            end
+            object chkParamMailAktif: TUniCheckBox
+              Left = 12
+              Top = 32
+              Width = 320
+              Height = 17
+              Hint = ''
+              Caption = 'Mail g'#246'nderimi aktif'
+              TabOrder = 1
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object edParamMailHost: TUniEdit
+              Left = 12
+              Top = 56
+              Width = 320
+              Height = 22
+              Hint = ''
+              Text = ''
+              TabOrder = 2
+              FieldLabel = 'SMTP sunucu (IP/adres)'
+              FieldLabelWidth = 140
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object edParamMailPort: TUniEdit
+              Left = 12
+              Top = 96
+              Width = 320
+              Height = 22
+              Hint = ''
+              Text = '587'
+              TabOrder = 3
+              FieldLabel = 'SMTP port'
+              FieldLabelWidth = 140
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object edParamMailKullanici: TUniEdit
+              Left = 12
+              Top = 136
+              Width = 320
+              Height = 22
+              Hint = ''
+              Text = ''
+              TabOrder = 4
+              FieldLabel = 'Mail kullan'#305'c'#305' (g'#246'nderen)'
+              FieldLabelWidth = 140
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object edParamMailSifre: TUniEdit
+              Left = 12
+              Top = 176
+              Width = 320
+              Height = 22
+              Hint = ''
+              Text = ''
+              PasswordChar = '*'
+              TabOrder = 5
+              FieldLabel = 'Mail '#351'ifre'
+              FieldLabelWidth = 140
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object edParamMailGonderenAd: TUniEdit
+              Left = 12
+              Top = 216
+              Width = 320
+              Height = 22
+              Hint = ''
+              Text = 'Y'#252'cel CRM'
+              TabOrder = 6
+              FieldLabel = 'G'#246'nderen ad'#305
+              FieldLabelWidth = 140
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object chkParamMailTls: TUniCheckBox
+              Left = 12
+              Top = 252
+              Width = 320
+              Height = 17
+              Hint = ''
+              Caption = 'TLS / STARTTLS kullan'
+              Checked = True
+              TabOrder = 7
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object btnParamMailTest: TUniButton
+              Left = 12
+              Top = 276
+              Width = 220
+              Height = 28
+              Hint = ''
+              Caption = 'Test mail g'#246'nder'
+              TabOrder = 8
+              LayoutConfig.Width = '220'
+              LayoutConfig.Margin = '3 3 3 3'
+              OnClick = btnParamMailTestClick
+            end
+            object lblCrmOzetBaslik: TUniLabel
+              Left = 12
+              Top = 316
+              Width = 320
+              Height = 18
+              Hint = ''
+              Caption = 'CRM g'#252'nl'#252'k '#246'zet mail (18:00)'
+              ParentFont = False
+              Font.Height = -15
+              Font.Style = [fsBold]
+              TabOrder = 9
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '12 5 5 5'
+            end
+            object chkParamOzetMailAktif: TUniCheckBox
+              Left = 12
+              Top = 344
+              Width = 320
+              Height = 17
+              Hint = ''
+              Caption = 'Gunluk ozet mail aktif'
+              TabOrder = 10
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object edParamOzetMailSaat: TUniEdit
+              Left = 12
+              Top = 368
+              Width = 320
+              Height = 22
+              Hint = ''
+              Text = '18:00'
+              TabOrder = 11
+              FieldLabel = 'Gonderim saati'
+              FieldLabelWidth = 140
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object edParamOzetMailAlicilar: TUniEdit
+              Left = 12
+              Top = 408
+              Width = 320
+              Height = 22
+              Hint = ''
+              Text = ''
+              TabOrder = 12
+              FieldLabel = 'Alicilar (; ,)'
+              FieldLabelWidth = 140
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object edParamAppBaseUrl: TUniEdit
+              Left = 12
+              Top = 448
+              Width = 320
+              Height = 22
+              Hint = ''
+              Text = ''
+              TabOrder = 13
+              FieldLabel = 'Uygulama URL'
+              FieldLabelWidth = 140
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '3 3 3 3'
+            end
+            object btnParamOzetMailTest: TUniButton
+              Left = 12
+              Top = 488
+              Width = 220
+              Height = 28
+              Hint = ''
+              Caption = 'Test gunluk ozet mail'
+              TabOrder = 14
+              LayoutConfig.Width = '220'
+              LayoutConfig.Margin = '3 3 8 3'
+              OnClick = btnParamOzetMailTestClick
             end
           end
         end

@@ -1,4 +1,4 @@
-unit CrmTeklifU;
+﻿unit CrmTeklifU;
 
 interface
 
@@ -99,6 +99,7 @@ type
     procedure TeklifHtmlOnizle;
     procedure BagliAktiviteleriYenile;
     procedure BagliGorevleriYenile;
+    function TeklifKaydet(const AIptalNeden: string): Boolean;
   public
   end;
 
@@ -111,7 +112,7 @@ implementation
 uses
   System.DateUtils, System.IOUtils,
   uniGUIApplication, MainModule, DMU, TmpU, Main, Genel, CrmCariSecU, CrmStokSecU,
-  CrmAktiviteU, CrmGorevU, ServerModule, PDFGosterU;
+  CrmAktiviteU, CrmGorevU, ServerModule, PDFGosterU, CrmIptalNedenU, CrmIptalCascadeU;
 
 function frmCrmTeklif: TfrmCrmTeklif;
 begin
@@ -152,7 +153,7 @@ procedure TfrmCrmTeklif.btnYeniAktiviteClick(Sender: TObject);
 begin
   if FTeklifId <= 0 then
   begin
-    UniMainModule.saHata.Show('�nce teklifi kaydedin.');
+    UniMainModule.saHata.Show('ï¿½nce teklifi kaydedin.');
     Exit;
   end;
   Tmp.xCrmYeniAktiviteTeklifId := FTeklifId;
@@ -163,7 +164,7 @@ procedure TfrmCrmTeklif.btnYeniGorevClick(Sender: TObject);
 begin
   if FTeklifId <= 0 then
   begin
-    UniMainModule.saHata.Show('�nce teklifi kaydedin.');
+    UniMainModule.saHata.Show('ï¿½nce teklifi kaydedin.');
     Exit;
   end;
   Tmp.xCrmYeniGorevTeklifId := FTeklifId;
@@ -221,7 +222,7 @@ var
 begin
   if FTeklifId <= 0 then
   begin
-    UniMainModule.saHata.Show('�nce teklifi kaydedin.');
+    UniMainModule.saHata.Show('ï¿½nce teklifi kaydedin.');
     Exit;
   end;
   RecalcToplamDb;
@@ -235,7 +236,7 @@ begin
   if qLoad.IsEmpty then
   begin
     qLoad.Close;
-    UniMainModule.saHata.Show('Teklif veritaban�nda bulunamad�.');
+    UniMainModule.saHata.Show('Teklif veritabanï¿½nda bulunamadï¿½.');
     Exit;
   end;
 
@@ -278,15 +279,15 @@ begin
     Sl.Add('<p><b>Cari Kod:</b> ' + HtmlEsc(Cari) + '</p>');
     Sl.Add('<p><b>Teklif Tarihi:</b> ' + HtmlEsc(FormatDateTime('dd/MM/yyyy HH:nn', TTar)) + '</p>');
     if HasG then
-      Sl.Add('<p><b>Ge�erlilik:</b> ' + HtmlEsc(FormatDateTime('dd/MM/yyyy HH:nn', GTar)) + '</p>');
+      Sl.Add('<p><b>Geï¿½erlilik:</b> ' + HtmlEsc(FormatDateTime('dd/MM/yyyy HH:nn', GTar)) + '</p>');
     if SipNo <> '' then
-      Sl.Add('<p><b>Sipari� No:</b> ' + HtmlEsc(SipNo) + '</p>');
+      Sl.Add('<p><b>Sipariï¿½ No:</b> ' + HtmlEsc(SipNo) + '</p>');
     if Trim(Notlar) <> '' then
     begin
-      Sl.Add('<p><b>A��klama</b></p><p>' + AciklamayiHtml(Notlar) + '</p>');
+      Sl.Add('<p><b>Aï¿½ï¿½klama</b></p><p>' + AciklamayiHtml(Notlar) + '</p>');
     end;
     Sl.Add('<table><thead><tr>');
-    Sl.Add('<th>S�ra</th><th>Stok Kod</th><th>Stok Ad</th><th class="sayi">Miktar</th><th>Birim</th>');
+    Sl.Add('<th>Sï¿½ra</th><th>Stok Kod</th><th>Stok Ad</th><th class="sayi">Miktar</th><th>Birim</th>');
     Sl.Add('<th class="sayi">Birim Fiyat</th><th class="sayi">Tutar</th></tr></thead><tbody>');
 
     qExec.Close;
@@ -320,7 +321,7 @@ begin
     end;
 
     Sl.Add('</tbody></table>');
-    Sl.Add('<p class="toplam">Sat�r Toplam� (Net): ' + FormatFloat('#,##0.00', TopNet) + '</p>');
+    Sl.Add('<p class="toplam">Satï¿½r Toplamï¿½ (Net): ' + FormatFloat('#,##0.00', TopNet) + '</p>');
     Sl.Add('</body></html>');
 
     FullPath := TPath.Combine(UniServerModule.LocalCachePath, fn);
@@ -516,7 +517,7 @@ begin
   if qLoad.IsEmpty then
   begin
     qLoad.Close;
-    UniMainModule.saHata.Show('Teklif bulunamad�.');
+    UniMainModule.saHata.Show('Teklif bulunamadï¿½.');
     YeniKayit;
     Exit;
   end;
@@ -586,25 +587,57 @@ end;
 
 procedure TfrmCrmTeklif.btnKaydetClick(Sender: TObject);
 var
-  NewId: Int64;
-  DKod: string;
+  DKod, EskiDur, IptalNeden: string;
+  IptalGecis: Boolean;
 begin
   if Trim(edBaslik.Text) = '' then
   begin
-    UniMainModule.saHata.Show('Ba�l�k zorunludur.');
+    UniMainModule.saHata.Show('Baslik zorunludur.');
     Exit;
   end;
   if VarIsNull(lkDurum.KeyValue) or VarIsEmpty(lkDurum.KeyValue) then
   begin
-    UniMainModule.saHata.Show('Durum se�iniz.');
+    UniMainModule.saHata.Show('Durum seciniz.');
     Exit;
   end;
   DKod := DurumKodFromLookup;
   if DKod = '' then
   begin
-    UniMainModule.saHata.Show('Durum se�iniz.');
+    UniMainModule.saHata.Show('Durum seciniz.');
     Exit;
   end;
+
+  EskiDur := '';
+  if FTeklifId > 0 then
+  begin
+    qLoad.Close;
+    qLoad.SQL.Text := 'SELECT DURUM FROM dbo.CRM_TEKLIF WHERE TEKLIF_ID = :ID';
+    qLoad.ParamByName('ID').AsLargeInt := FTeklifId;
+    qLoad.Open;
+    if not qLoad.IsEmpty then
+      EskiDur := Trim(qLoad.FieldByName('DURUM').AsString);
+    qLoad.Close;
+  end;
+
+  IptalGecis := SameText(DKod, 'IPTAL') and (not SameText(EskiDur, 'IPTAL'));
+  IptalNeden := '';
+  if IptalGecis then
+  begin
+    if not TfrmCrmIptalNeden.Sor('Teklif iptal nedeni:', IptalNeden) then
+      Exit;
+  end;
+
+  TeklifKaydet(IptalNeden);
+end;
+
+function TfrmCrmTeklif.TeklifKaydet(const AIptalNeden: string): Boolean;
+var
+  NewId: Int64;
+  DKod: string;
+  IptalGecis: Boolean;
+begin
+  Result := False;
+  DKod := DurumKodFromLookup;
 
   qExec.Close;
   if FTeklifId > 0 then
@@ -612,8 +645,10 @@ begin
     qExec.SQL.Text :=
       'UPDATE dbo.CRM_TEKLIF SET CARI_KOD = :CARI, BASLIK = :BAS, TEKLIF_TARIHI = :TTAR, ' +
       'GECERLILIK_TARIHI = :GTAR, DURUM = :DUR, TEKLIF_DURUM_ID = :DID_REF, ACIKLAMA = :NOTLAR, ' +
-      'SIPARIS_NO = :SIPNO, GUNCELLEME_UTC = SYSUTCDATETIME() ' +
-      'WHERE TEKLIF_ID = :ID';
+      'SIPARIS_NO = :SIPNO, GUNCELLEME_UTC = SYSUTCDATETIME()';
+    if SameText(DKod, 'IPTAL') and (Trim(AIptalNeden) <> '') then
+      qExec.SQL.Add(', IPTAL_NEDEN = :INEDEN, IPTAL_TARIHI = SYSUTCDATETIME(), IPTAL_KULLANICI_ID = :IKUL');
+    qExec.SQL.Add(' WHERE TEKLIF_ID = :ID');
     qExec.ParamByName('ID').AsLargeInt := FTeklifId;
   end
   else
@@ -638,6 +673,11 @@ begin
     qExec.ParamByName('SIPNO').AsString := Trim(edSiparis.Text)
   else
     qExec.ParamByName('SIPNO').Clear;
+  if (FTeklifId > 0) and SameText(DKod, 'IPTAL') and (Trim(AIptalNeden) <> '') then
+  begin
+    qExec.ParamByName('INEDEN').AsString := Trim(AIptalNeden);
+    qExec.ParamByName('IKUL').AsInteger := Tmp.xKullaniciID;
+  end;
 
   if FTeklifId > 0 then
   begin
@@ -658,6 +698,10 @@ begin
   if FTeklifId > 0 then
     TeklifNoGuncelleIfNeeded;
 
+  IptalGecis := SameText(DKod, 'IPTAL') and (Trim(AIptalNeden) <> '');
+  if IptalGecis then
+    CrmTeklifBagliKayitlariIptal(qExec, FTeklifId, Trim(AIptalNeden), Tmp.xKullaniciID);
+
   UniMainModule.saKaydet.Show('Teklif kaydedildi.');
   if FTeklifId > 0 then
   begin
@@ -667,7 +711,9 @@ begin
     BagliAktiviteleriYenile;
     BagliGorevleriYenile;
   end;
+  Result := True;
 end;
+
 
 procedure TfrmCrmTeklif.btnKapatClick(Sender: TObject);
 begin
@@ -681,7 +727,7 @@ var
 begin
   if FTeklifId <= 0 then
   begin
-    UniMainModule.saHata.Show('�nce teklif ba�l���n� kaydedin.');
+    UniMainModule.saHata.Show('ï¿½nce teklif baï¿½lï¿½ï¿½ï¿½nï¿½ kaydedin.');
     Exit;
   end;
   Sk := Trim(edStokKod.Text);
@@ -694,7 +740,7 @@ begin
   Bf := ParseDecimal(edBirimFiyat.Text);
   if M <= 0 then
   begin
-    UniMainModule.saHata.Show('Miktar s�f�rdan b�y�k olmal�d�r.');
+    UniMainModule.saHata.Show('Miktar sï¿½fï¿½rdan bï¿½yï¿½k olmalï¿½dï¿½r.');
     Exit;
   end;
   Tut := M * Bf;

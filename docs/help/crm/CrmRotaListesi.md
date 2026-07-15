@@ -9,6 +9,7 @@ Oluşturulmuş rota planlarını listeler; plan detayına geçiş sağlar.
 ## Ne zaman kullanılır?
 
 - Geçmiş veya aktif rotaları görmek
+- Onay bekleyen rotaları görmek (admin varsayılan filtre: `ONAY_BEKLIYOR`)
 - Rota kartını düzenlemek
 
 ## Grid kolonları
@@ -16,7 +17,7 @@ Oluşturulmuş rota planlarını listeler; plan detayına geçiş sağlar.
 | Sütun | Açıklama |
 |-------|----------|
 | Başlık | Rota adı |
-| Durum | TASLAK / ONAYLI / IPTAL |
+| Durum | TASLAK / ONAY_BEKLIYOR / ONAYLI / IPTAL |
 | Plan tarihi | Ziyaret günü |
 | Durak / Toplam km | Özet bilgiler |
 

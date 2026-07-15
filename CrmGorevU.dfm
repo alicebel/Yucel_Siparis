@@ -306,9 +306,9 @@ object frmCrmGorev: TfrmCrmGorev
             Width = 280
             Height = 27
             Hint = ''
-            DateTime = 46132.000000000000000000
+            DateTime = 45292.670659988430000000
             Kind = tUniDateTime
-            DateFormat = 'dd.mm.yyyy'
+            DateFormat = 'dd/MM/yyyy'
             TimeFormat = 'HH:mm'
             TabOrder = 21
             UseSystemFormats = False
@@ -349,9 +349,9 @@ object frmCrmGorev: TfrmCrmGorev
             Width = 280
             Height = 27
             Hint = ''
-            DateTime = 46132.000000000000000000
+            DateTime = 45292.670659988430000000
             Kind = tUniDateTime
-            DateFormat = 'dd.mm.yyyy'
+            DateFormat = 'dd/MM/yyyy'
             TimeFormat = 'HH:mm'
             TabOrder = 23
             UseSystemFormats = False

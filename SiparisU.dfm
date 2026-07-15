@@ -213,7 +213,7 @@ object frmSiparis: TfrmSiparis
       Width = 1129
       Height = 489
       Hint = ''
-      ActivePage = tabDetay
+      ActivePage = tabCari
       TabBarVisible = False
       LayoutConfig.Flex = 1
       LayoutConfig.Height = '100%'

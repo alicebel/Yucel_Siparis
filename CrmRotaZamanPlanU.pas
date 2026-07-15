@@ -192,8 +192,6 @@ end;
 
 procedure TfrmCrmRotaZamanPlan.btnGorevOlusturClick(Sender: TObject);
 begin
-  if Assigned(OnGorevOlusturOnay) then
-    OnGorevOlusturOnay(Self);
   ModalResult := mrOk;
 end;
 

@@ -50,6 +50,7 @@ type
     qKullaniciLKullaniciGrup: TStringField;
     qKullaniciNetsisPlasiyerKodu: TStringField;
     qKullaniciDovizTakipHangisi: TSmallintField;
+    qKullaniciEPOSTA: TStringField;
     procedure UniFormShow(Sender: TObject);
     procedure UniButton1Click(Sender: TObject);
     procedure bntKaydetClick(Sender: TObject);
@@ -79,8 +80,12 @@ end;
 
 procedure TfrmKullanicilar.bntKaydetClick(Sender: TObject);
 begin
-  if qKullanici.State IN [dsEdit,dsInsert] then qKullanici.Post;
-  UniMainModule.saKaydet.Show;
+  if qKullanici.Active then
+  begin
+    if qKullanici.State in [dsEdit, dsInsert] then
+      qKullanici.Post;
+  end;
+  UniMainModule.saKaydet.Show('Kayit yapildi.');
 end;
 
 procedure TfrmKullanicilar.btnDuzenleClick(Sender: TObject);
@@ -96,7 +101,7 @@ end;
 procedure TfrmKullanicilar.saSilConfirm(Sender: TObject);
 begin
     qKullanici.Delete;
-    UniMainModule.saHata.Show('Silme iþlemi tamamlandý.');
+    UniMainModule.saHata.Show('Silme iï¿½lemi tamamlandï¿½.');
 end;
 
 procedure TfrmKullanicilar.UniButton1Click(Sender: TObject);

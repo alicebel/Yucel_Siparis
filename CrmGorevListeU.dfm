@@ -136,9 +136,33 @@ object frmCrmGorevListe: TfrmCrmGorevListe
           ReadOnly = True
         end
         item
+          FieldName = 'ATANAN_AD'
+          Title.Caption = 'Atanan'
+          Width = 120
+          ReadOnly = True
+        end
+        item
           FieldName = 'CARI_KOD'
-          Title.Caption = 'Cari'
+          Title.Caption = 'Cari Kod'
           Width = 90
+          ReadOnly = True
+        end
+        item
+          FieldName = 'CARI_ISIM'
+          Title.Caption = 'Cari '#220'nvan'
+          Width = 180
+          ReadOnly = True
+        end
+        item
+          FieldName = 'POTANSIYEL_ID'
+          Title.Caption = 'Pot. ID'
+          Width = 70
+          ReadOnly = True
+        end
+        item
+          FieldName = 'POT_UNVAN'
+          Title.Caption = 'Potansiyel'
+          Width = 180
           ReadOnly = True
         end
         item

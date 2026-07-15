@@ -20,6 +20,8 @@ uses
      Procedure xUpdateTablo (Sorgu : String);
      Procedure xUnidacBaglanNetsis;  //Netsis Server Ba�lan
      Procedure xUnidacBaglanAsya;  //Asya Server Ba�lan
+     function xDbHasTrkFunction(AConn: TUniConnection): Boolean;
+     function xTrkExpr(AConn: TUniConnection; const AField: string): string;
 //     procedure xMesaj(MsgID : Integer);
 //     Procedure xKapamaFis (FaturaGC:String ;FisGC:String ;CariKod:String ;ParaBirimi:String);
 //     Function xFaturaNo(Fatura:Integer):String;
@@ -496,6 +498,38 @@ Procedure xUpdateTablo (Sorgu : String);
     Qry.Execute;
     Qry.Free;
   end;
+
+function xDbHasTrkFunction(AConn: TUniConnection): Boolean;
+var
+  Qry: TUniQuery;
+begin
+  Result := False;
+  if (AConn = nil) or (not AConn.Connected) then
+    Exit;
+  Qry := TUniQuery.Create(nil);
+  try
+    Qry.Connection := AConn;
+    Qry.Close;
+    Qry.UnPrepare;
+    Qry.SQL.Clear;
+    Qry.SQL.Text :=
+      'SELECT CASE WHEN OBJECT_ID(''dbo.TRK'', ''FN'') IS NULL AND OBJECT_ID(''dbo.TRK'', ''IF'') IS NULL THEN 0 ELSE 1 END';
+    Qry.Prepare;
+    Qry.Open;
+    Result := (not Qry.Fields[0].IsNull) and (Qry.Fields[0].AsInteger > 0);
+  except
+    Result := False;
+  end;
+  Qry.Free;
+end;
+
+function xTrkExpr(AConn: TUniConnection; const AField: string): string;
+begin
+  if xDbHasTrkFunction(AConn) then
+    Result := 'DBO.TRK(' + AField + ')'
+  else
+    Result := AField;
+end;
 //Procedure xKayitYenile;
 //begin
 //  if frmDMListeler.qCariListesi.Active then frmDMListeler.qCariListesi.Refresh;

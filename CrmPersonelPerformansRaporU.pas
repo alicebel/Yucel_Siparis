@@ -9,7 +9,7 @@ uses
   Controls, Forms, uniGUITypes, uniGUIAbstractClasses,
   uniGUIClasses, uniGUIForm, uniGUIBaseClasses, uniPanel, uniLabel,
   uniButton, uniDateTimePicker, uniBasicGrid, uniDBGrid, uniComboBox,
-  Data.DB, MemDS, DBAccess, Uni, uniPageControl, uniMultiItem;
+  Data.DB, MemDS, DBAccess, Uni, uniPageControl, uniMultiItem, uniURLFrame;
 
 type
   TfrmCrmPersonelPerformansRapor = class(TUniForm)
@@ -28,6 +28,8 @@ type
     tsGorevDetay: TUniTabSheet;
     tsTeklifOzet: TUniTabSheet;
     tsTeklifDetay: TUniTabSheet;
+    urlGorevChart: TUniURLFrame;
+    urlTeklifChart: TUniURLFrame;
     grdGorevOzet: TUniDBGrid;
     grdGorevDetay: TUniDBGrid;
     grdTeklifOzet: TUniDBGrid;
@@ -50,6 +52,9 @@ type
     function TeklifYetkiSql: string;
     procedure PersonelComboDoldur;
     procedure RaporuYukle;
+    procedure GorevChartGoster;
+    procedure TeklifChartGoster;
+    function JsEsc(const S: string): string;
   public
   end;
 
@@ -60,12 +65,21 @@ implementation
 {$R *.dfm}
 
 uses
-  System.DateUtils,
-  uniGUIApplication, MainModule, DMU, Main, Genel, TmpU;
+  System.DateUtils, System.IOUtils,
+  uniGUIApplication, MainModule, DMU, Main, Genel, TmpU, ServerModule;
 
 function frmCrmPersonelPerformansRapor: TfrmCrmPersonelPerformansRapor;
 begin
   Result := TfrmCrmPersonelPerformansRapor(UniMainModule.GetFormInstance(TfrmCrmPersonelPerformansRapor));
+end;
+
+function TfrmCrmPersonelPerformansRapor.JsEsc(const S: string): string;
+begin
+  Result := StringReplace(S, '\', '\\', [rfReplaceAll]);
+  Result := StringReplace(Result, '"', '\"', [rfReplaceAll]);
+  Result := StringReplace(Result, #13#10, ' ', [rfReplaceAll]);
+  Result := StringReplace(Result, #10, ' ', [rfReplaceAll]);
+  Result := StringReplace(Result, #13, ' ', [rfReplaceAll]);
 end;
 
 function TfrmCrmPersonelPerformansRapor.FiltreKulId: Integer;
@@ -116,6 +130,156 @@ begin
   cbPersonel.ItemIndex := 0;
 end;
 
+procedure TfrmCrmPersonelPerformansRapor.GorevChartGoster;
+var
+  Labels, Tamam, Acik, Geciken: string;
+  Fn: string;
+  Sl: TStringList;
+  Html: string;
+  Bm: TBookmark;
+begin
+  Labels := '';
+  Tamam := '';
+  Acik := '';
+  Geciken := '';
+  if qGorevOzet.Active and not qGorevOzet.IsEmpty then
+  begin
+    Bm := qGorevOzet.GetBookmark;
+    qGorevOzet.DisableControls;
+    try
+      qGorevOzet.First;
+      while not qGorevOzet.Eof do
+      begin
+        if Labels <> '' then
+        begin
+          Labels := Labels + ',';
+          Tamam := Tamam + ',';
+          Acik := Acik + ',';
+          Geciken := Geciken + ',';
+        end;
+        Labels := Labels + '"' + JsEsc(qGorevOzet.FieldByName('PERSONEL').AsString) + '"';
+        Tamam := Tamam + IntToStr(qGorevOzet.FieldByName('TAMAMLANAN').AsInteger);
+        Acik := Acik + IntToStr(qGorevOzet.FieldByName('ACIK').AsInteger);
+        Geciken := Geciken + IntToStr(qGorevOzet.FieldByName('GECIKEN').AsInteger);
+        qGorevOzet.Next;
+      end;
+      if qGorevOzet.BookmarkValid(Bm) then
+        qGorevOzet.GotoBookmark(Bm);
+    finally
+      qGorevOzet.FreeBookmark(Bm);
+      qGorevOzet.EnableControls;
+    end;
+  end;
+  if Labels = '' then
+  begin
+    Labels := '"-"';
+    Tamam := '0';
+    Acik := '0';
+    Geciken := '0';
+  end;
+
+  Html :=
+    '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>' +
+    '<style>html,body{margin:0;padding:8px;background:#f7f8fa;font-family:Segoe UI,sans-serif}' +
+    'canvas{max-height:230px}</style></head><body>' +
+    '<canvas id="c"></canvas><script>' +
+    'new Chart(document.getElementById("c"),{type:"bar",data:{labels:[' + Labels + '],' +
+    'datasets:[' +
+    '{label:"Tamamlanan",data:[' + Tamam + '],backgroundColor:"#2e7d32"},' +
+    '{label:"Acik",data:[' + Acik + '],backgroundColor:"#f9a825"},' +
+    '{label:"Geciken",data:[' + Geciken + '],backgroundColor:"#c62828"}' +
+    ']},options:{responsive:true,maintainAspectRatio:false,' +
+    'scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}},' +
+    'plugins:{legend:{position:"bottom"}}}});' +
+    '</script></body></html>';
+
+  Fn := Format('crm_perf_gorev_%s.html', [FormatDateTime('yyyymmddhhnnsszzz', Now)]);
+  Sl := TStringList.Create;
+  try
+    Sl.Text := Html;
+    Sl.SaveToFile(TPath.Combine(UniServerModule.LocalCachePath, Fn), TEncoding.UTF8);
+  finally
+    Sl.Free;
+  end;
+  urlGorevChart.URL := UniServerModule.LocalCacheURL + Fn;
+end;
+
+procedure TfrmCrmPersonelPerformansRapor.TeklifChartGoster;
+var
+  Labels, Data, Colors: string;
+  Fn, Html, Durum: string;
+  Sl: TStringList;
+  Bm: TBookmark;
+  I: Integer;
+  Palette: array[0..4] of string;
+begin
+  Palette[0] := '#315b7d';
+  Palette[1] := '#2e7d32';
+  Palette[2] := '#f9a825';
+  Palette[3] := '#c62828';
+  Palette[4] := '#6a1b9a';
+  Labels := '';
+  Data := '';
+  Colors := '';
+  I := 0;
+  if qTeklifOzet.Active and not qTeklifOzet.IsEmpty then
+  begin
+    Bm := qTeklifOzet.GetBookmark;
+    qTeklifOzet.DisableControls;
+    try
+      qTeklifOzet.First;
+      while not qTeklifOzet.Eof do
+      begin
+        if Labels <> '' then
+        begin
+          Labels := Labels + ',';
+          Data := Data + ',';
+          Colors := Colors + ',';
+        end;
+        Durum := qTeklifOzet.FieldByName('TEKLIF_DURUM').AsString;
+        Labels := Labels + '"' + JsEsc(Durum) + '"';
+        Data := Data + IntToStr(qTeklifOzet.FieldByName('ADET').AsInteger);
+        Colors := Colors + '"' + Palette[I mod 5] + '"';
+        Inc(I);
+        qTeklifOzet.Next;
+      end;
+      if qTeklifOzet.BookmarkValid(Bm) then
+        qTeklifOzet.GotoBookmark(Bm);
+    finally
+      qTeklifOzet.FreeBookmark(Bm);
+      qTeklifOzet.EnableControls;
+    end;
+  end;
+  if Labels = '' then
+  begin
+    Labels := '"-"';
+    Data := '0';
+    Colors := '"#999"';
+  end;
+
+  Html :=
+    '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>' +
+    '<style>html,body{margin:0;padding:8px;background:#f7f8fa;font-family:Segoe UI,sans-serif}' +
+    '.wrap{max-width:420px;margin:0 auto}canvas{max-height:230px}</style></head><body>' +
+    '<div class="wrap"><canvas id="c"></canvas></div><script>' +
+    'new Chart(document.getElementById("c"),{type:"doughnut",data:{labels:[' + Labels + '],' +
+    'datasets:[{data:[' + Data + '],backgroundColor:[' + Colors + ']}]},' +
+    'options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}}}});' +
+    '</script></body></html>';
+
+  Fn := Format('crm_perf_teklif_%s.html', [FormatDateTime('yyyymmddhhnnsszzz', Now)]);
+  Sl := TStringList.Create;
+  try
+    Sl.Text := Html;
+    Sl.SaveToFile(TPath.Combine(UniServerModule.LocalCachePath, Fn), TEncoding.UTF8);
+  finally
+    Sl.Free;
+  end;
+  urlTeklifChart.URL := UniServerModule.LocalCacheURL + Fn;
+end;
+
 procedure TfrmCrmPersonelPerformansRapor.RaporuYukle;
 var
   Bas, Bit: TDateTime;
@@ -152,6 +316,7 @@ begin
   if NeedPkul then
     qGorevOzet.ParamByName('PKUL').AsInteger := Pkul;
   qGorevOzet.Open;
+  GorevChartGoster;
 
   qGorevDetay.Close;
   qGorevDetay.SQL.Text :=
@@ -213,6 +378,7 @@ begin
   if NeedPkul then
     qTeklifOzet.ParamByName('PKUL').AsInteger := Pkul;
   qTeklifOzet.Open;
+  TeklifChartGoster;
 end;
 
 procedure TfrmCrmPersonelPerformansRapor.UniFormShow(Sender: TObject);

@@ -108,6 +108,7 @@ type
     procedure edSureDakikaExit(Sender: TObject);
   private
     FAktiviteId: Int64;
+    FBaslangicTeklifId: Int64;
     FPendingDurumId: Int64;
     FBitisTarihiAktif: Boolean;
     FSureGuncelleniyor: Boolean;
@@ -129,6 +130,8 @@ type
     procedure AcLookupSorgulari;
     procedure VarsayilanSecimler;
     procedure UygulaBaslangicPotansiyel(APotId: Int64);
+    procedure UygulaBaslangicTeklif(ATeklifId: Int64);
+    function TeklifIdKayit: Int64;
     procedure PotSecildi(Sender: TObject; APotId: Int64);
     procedure PotansiyelUnvanYukle(APotId: Int64);
     function PotansiyelIdOku: Int64;
@@ -219,6 +222,44 @@ begin
   if APotId <= 0 then
     Exit;
   PotSecildi(Self, APotId);
+end;
+
+procedure TfrmCrmAktivite.UygulaBaslangicTeklif(ATeklifId: Int64);
+begin
+  if ATeklifId <= 0 then
+    Exit;
+  FBaslangicTeklifId := ATeklifId;
+  qLoad.Close;
+  qLoad.SQL.Text :=
+    'SELECT CARI_KOD, TEKLIF_NO FROM dbo.CRM_TEKLIF WHERE TEKLIF_ID = :T';
+  qLoad.ParamByName('T').AsLargeInt := ATeklifId;
+  qLoad.Open;
+  if not qLoad.IsEmpty then
+  begin
+    if not qLoad.FieldByName('CARI_KOD').IsNull then
+      edCariKod.Text := Trim(qLoad.FieldByName('CARI_KOD').AsString);
+    if not qLoad.FieldByName('TEKLIF_NO').IsNull then
+      edTeklifNo.Text := Trim(qLoad.FieldByName('TEKLIF_NO').AsString);
+  end;
+  qLoad.Close;
+  BaglantiDurumDegerlendir(CRM_KAYNAK_TEKLIF);
+end;
+
+function TfrmCrmAktivite.TeklifIdKayit: Int64;
+begin
+  Result := FBaslangicTeklifId;
+  if Result > 0 then
+    Exit;
+  if Trim(edTeklifNo.Text) = '' then
+    Exit;
+  qLoad.Close;
+  qLoad.SQL.Text :=
+    'SELECT TOP 1 TEKLIF_ID FROM dbo.CRM_TEKLIF WHERE TEKLIF_NO = :NO ORDER BY TEKLIF_ID DESC';
+  qLoad.ParamByName('NO').AsString := Trim(edTeklifNo.Text);
+  qLoad.Open;
+  if not qLoad.IsEmpty then
+    Result := qLoad.Fields[0].AsLargeInt;
+  qLoad.Close;
 end;
 
 procedure TfrmCrmAktivite.btnTeklifSecClick(Sender: TObject);
@@ -430,6 +471,7 @@ end;
 procedure TfrmCrmAktivite.YeniKayit;
 begin
   FAktiviteId := 0;
+  FBaslangicTeklifId := 0;
   Caption := 'Yeni Aktivite';
   edKonu.Text := '';
   mmAciklama.Text := '';
@@ -437,9 +479,9 @@ begin
   lblCariAd.Caption := '';
   edPotId.Text := '';
   lblPotUnvan.Caption := '';
-  dtAktivite.DateTime := Now;
   FBitisTarihiAktif := False;
-  dtAktiviteBitis.DateTime := Now;
+  CrmDateTimePickerSimdi(dtAktivite);
+  CrmDateTimePickerSimdi(dtAktiviteBitis);
   edSureDakika.Text := '';
   AcLookupSorgulari;
   VarsayilanSecimler;
@@ -490,6 +532,7 @@ begin
   Tid := 0;
   if not qLoad.FieldByName('TEKLIF_ID').IsNull then
     Tid := qLoad.FieldByName('TEKLIF_ID').AsLargeInt;
+  FBaslangicTeklifId := Tid;
 
   AcLookupSorgulari;
   lkTip.KeyValue := qLoad.FieldByName('AKTIVITE_TIP_ID').AsLargeInt;
@@ -530,7 +573,7 @@ begin
     lblPotUnvan.Caption := '';
   end;
   if qLoad.FieldByName('AKTIVITE_TARIHI').IsNull then
-    dtAktivite.DateTime := Now
+    CrmDateTimePickerSimdi(dtAktivite)
   else
     dtAktivite.DateTime := qLoad.FieldByName('AKTIVITE_TARIHI').AsDateTime;
   if (qLoad.FindField('AKTIVITE_BITIS_TARIHI') <> nil) and
@@ -540,7 +583,10 @@ begin
     FBitisTarihiAktif := True;
   end
   else
+  begin
+    CrmDateTimePickerSimdi(dtAktiviteBitis);
     FBitisTarihiAktif := False;
+  end;
   if FBitisTarihiAktif then
     BitisTarihindenSureHesapla
   else
@@ -617,20 +663,25 @@ end;
 
 procedure TfrmCrmAktivite.UniFormShow(Sender: TObject);
 var
-  PrefPot: Int64;
+  PrefPot, PrefTeklif: Int64;
 begin
-  AktiviteTarihPickerFormat;
   EnsureEkUpload;
   FAktiviteId := StrToInt64Def(Trim(Hint), 0);
   PrefPot := Tmp.xCrmYeniAktivitePotId;
+  PrefTeklif := Tmp.xCrmYeniAktiviteTeklifId;
   Tmp.xCrmYeniAktiviteTeklifId := 0;
   Tmp.xCrmYeniAktivitePotId := 0;
   if FAktiviteId > 0 then
-    YukleKayit
+  begin
+    AktiviteTarihPickerFormat;
+    YukleKayit;
+  end
   else
   begin
     YeniKayit;
-    if PrefPot > 0 then
+    if PrefTeklif > 0 then
+      UygulaBaslangicTeklif(PrefTeklif)
+    else if PrefPot > 0 then
       UygulaBaslangicPotansiyel(PrefPot);
   end;
 end;
@@ -750,7 +801,10 @@ begin
   qExec.ParamByName('DURUM').AsString := Dkod;
   qExec.ParamByName('TID_REF').AsLargeInt := lkTip.KeyValue;
   qExec.ParamByName('DID_REF').AsLargeInt := lkDurum.KeyValue;
-  qExec.ParamByName('TID_TEK').Clear;
+  if TeklifIdKayit > 0 then
+    qExec.ParamByName('TID_TEK').AsLargeInt := TeklifIdKayit
+  else
+    qExec.ParamByName('TID_TEK').Clear;
   if Trim(edTeklifNo.Text) <> '' then
     qExec.ParamByName('TFISNO').AsString := Trim(edTeklifNo.Text)
   else

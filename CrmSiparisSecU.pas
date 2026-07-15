@@ -89,7 +89,7 @@ begin
   if F <> '' then
     SQL := SQL +
       'AND (M.FATIRS_NO LIKE ''%' + F + '%'' OR ISNULL(M.ACIK1, '''') LIKE ''%' + F + '%'' ' +
-      'OR ISNULL(M.ACIK2, '''') LIKE ''%' + F + '%'' OR DBO.TRK(C.CARI_ISIM) LIKE ''%' + F + '%'') ';
+      'OR ISNULL(M.ACIK2, '''') LIKE ''%' + F + '%'' OR ' + Genel.xTrkExpr(frmDM.conNetsis, 'C.CARI_ISIM') + ' LIKE ''%' + F + '%'') ';
   SQL := SQL + 'ORDER BY M.TARIH DESC, M.FATIRS_NO DESC';
   qSiparis.Connection := frmDM.conNetsis;
   Genel.xTabloAc(qSiparis, SQL);

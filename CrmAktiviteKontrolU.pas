@@ -55,6 +55,7 @@ type
 function CrmKontrolTamamlamaGerekli(AQ: TUniQuery; ADurumId: Int64; const ADurumKod: string;
   AGorevModu: Boolean): Boolean;
 procedure CrmDateTimePickerFormat(ADt: TUniDateTimePicker);
+procedure CrmDateTimePickerSimdi(ADt: TUniDateTimePicker);
 
 implementation
 
@@ -90,8 +91,14 @@ procedure CrmDateTimePickerFormat(ADt: TUniDateTimePicker);
 begin
   ADt.Kind := tUniDateTime;
   ADt.UseSystemFormats := False;
-  ADt.DateFormat := 'dd.mm.yyyy';
+  ADt.DateFormat := 'dd/MM/yyyy';
   ADt.TimeFormat := 'HH:mm';
+end;
+
+procedure CrmDateTimePickerSimdi(ADt: TUniDateTimePicker);
+begin
+  CrmDateTimePickerFormat(ADt);
+  ADt.DateTime := Now;
 end;
 
 function CrmKontrolTamamlamaGerekli(AQ: TUniQuery; ADurumId: Int64; const ADurumKod: string;
@@ -299,8 +306,7 @@ begin
     dt.Left := CRM_KONTROL_GIRIS;
     dt.Top := AY;
     dt.Width := 220;
-    CrmDateTimePickerFormat(dt);
-    dt.DateTime := Now;
+    CrmDateTimePickerSimdi(dt);
     K.Ana := dt;
     FDinamik.Add(dt);
     AY := AY + 34 + CRM_KONTROL_ARALIK;

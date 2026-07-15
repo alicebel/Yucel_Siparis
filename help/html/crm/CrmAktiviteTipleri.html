@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Aktivite tipleri — genişletme notu</title>
+<link rel="stylesheet" href="help.css"/>
+</head>
+<body>
+<h1>Aktivite tipleri — genişletme notu</h1>
+<p>**Durum:** Satış ekibinden tip listesi bekleniyor.</p>
+<h2>Mevcut tipler (seed)</h2>
+<table>
+<thead><tr>
+<th>Kod</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>CALL</td>
+<td>Arama</td>
+</tr>
+<tr>
+<td>MEETING</td>
+<td>Toplantı</td>
+</tr>
+<tr>
+<td>EMAIL</td>
+<td>E-posta</td>
+</tr>
+<tr>
+<td>NOTE</td>
+<td>Not</td>
+</tr>
+<tr>
+<td>OTHER</td>
+<td>Diğer</td>
+</tr>
+<tr>
+<td>TASK</td>
+<td>Görev (sistem — kullanıcı seçmez)</td>
+</tr>
+</tbody></table>
+
+<h2>Yeni tip ekleme (admin)</h2>
+<p>1. CRM menüsü → **Kontrol Listesi Tanımları** yakınındaki parametre ekranları → **Aktivite Tip** (`CrmParamAktiviteTip`)</p>
+<p>2. Yeni satır: **Kod** (büyük harf, boşluksuz), **Açıklama**, **Sıra**, **Aktif**</p>
+<p>3. İsteğe bağlı: üst tip, ilgili soru seti ataması</p>
+<h2>Toplu ekleme (liste gelince)</h2>
+<p>Satış ekibinden alınacak liste örneği:</p>
+<p>```</p>
+<p>ZIYARET | Saha ziyareti</p>
+<p>DEMO | Ürün demosu</p>
+<p>TEKLIF_TAKIP | Teklif takip araması</p>
+<p>```</p>
+<p>Bu liste geldiğinde `CrmSchemaU` migration veya admin ekranından eklenebilir.</p>
+<p>**FormName:** `CrmParamAktiviteTip`</p>
+</body>
+</html>

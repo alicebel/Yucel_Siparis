@@ -212,7 +212,7 @@ begin
   else
     SQL :=
       'SELECT * FROM YUCEL..HV_CARI_LISTESI WHERE ' +
-      '(DBO.TRK(CARI_ISIM) LIKE ''%' + F + '%'' OR CARI_KOD LIKE ''%' + F + '%'') ' +
+      '(' + Genel.xTrkExpr(qCari.Connection, 'CARI_ISIM') + ' LIKE ''%' + F + '%'' OR CARI_KOD LIKE ''%' + F + '%'') ' +
       'ORDER BY CARI_KOD';
   Genel.xTabloAc(qCari, SQL);
 end;

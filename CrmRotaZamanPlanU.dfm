@@ -55,6 +55,7 @@ object frmCrmRotaZamanPlan: TfrmCrmRotaZamanPlan
           
             'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'      sender.' +
             'xtype = '#39'button'#39';'#13#10'      sender.ui = '#39'primary'#39';'#13#10'}')
+        ScreenMask.Enabled = True
         OnClick = btnGorevOlusturClick
       end
       object btnKapat: TUniButton

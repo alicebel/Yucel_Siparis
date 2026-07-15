@@ -88,7 +88,7 @@ begin
     'WHERE 1=1 ';
   if F <> '' then
     SQL := SQL +
-      'AND (DBO.TRK(C.CARI_ISIM) LIKE ''%' + F + '%'' OR C.CARI_KOD LIKE ''%' + F + '%'') ';
+      'AND (' + Genel.xTrkExpr(qList.Connection, 'C.CARI_ISIM') + ' LIKE ''%' + F + '%'' OR C.CARI_KOD LIKE ''%' + F + '%'') ';
   SQL := SQL + 'ORDER BY C.CARI_KOD';
   Genel.xTabloAc(qList, SQL);
 end;

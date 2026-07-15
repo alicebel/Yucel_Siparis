@@ -245,7 +245,7 @@ begin
     SQL := SQL + 'ORDER BY P.POTANSIYEL_ID DESC'
   else
     SQL := SQL +
-      'WHERE (DBO.TRK(P.FIRMA_UNVAN) LIKE ''%' + F + '%'' OR P.NETSIS_CARI_KOD LIKE ''%' + F + '%'' ' +
+      'WHERE (' + Genel.xTrkExpr(qPot.Connection, 'P.FIRMA_UNVAN') + ' LIKE ''%' + F + '%'' OR P.NETSIS_CARI_KOD LIKE ''%' + F + '%'' ' +
       'OR CAST(P.POTANSIYEL_ID AS VARCHAR(20)) LIKE ''%' + F + '%'') ' +
       'ORDER BY P.POTANSIYEL_ID DESC';
   Genel.xTabloAc(qPot, SQL);

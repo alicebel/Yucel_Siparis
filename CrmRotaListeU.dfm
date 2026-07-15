@@ -158,11 +158,30 @@ object frmCrmRotaListe: TfrmCrmRotaListe
       object edFiltBaslik: TUniEdit
         Left = 96
         Top = 12
-        Width = 360
+        Width = 280
         Height = 27
         Hint = ''
         Text = ''
         TabOrder = 1
+      end
+      object lblFiltDurum: TUniLabel
+        Left = 392
+        Top = 16
+        Width = 34
+        Height = 17
+        Hint = ''
+        Caption = 'Durum'
+        TabOrder = 2
+      end
+      object cbFiltDurum: TUniComboBox
+        Left = 440
+        Top = 12
+        Width = 160
+        Height = 27
+        Hint = ''
+        Style = csDropDownList
+        Text = ''
+        TabOrder = 3
       end
     end
     object grd: TUniDBGrid

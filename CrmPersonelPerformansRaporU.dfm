@@ -1,7 +1,7 @@
 object frmCrmPersonelPerformansRapor: TfrmCrmPersonelPerformansRapor
   Left = 0
   Top = 0
-  ClientHeight = 640
+  ClientHeight = 700
   ClientWidth = 1100
   Caption = 'CRM - Personel Performans Raporu'
   OnShow = UniFormShow
@@ -15,13 +15,15 @@ object frmCrmPersonelPerformansRapor: TfrmCrmPersonelPerformansRapor
     Left = 0
     Top = 0
     Width = 1100
-    Height = 640
+    Height = 700
     Hint = ''
     Align = alClient
     TabOrder = 0
     BorderStyle = ubsNone
     Caption = ''
     Layout = 'vbox'
+    LayoutConfig.Width = '100%'
+    LayoutConfig.Height = '100%'
     object panTop: TUniPanel
       Left = 0
       Top = 0
@@ -119,21 +121,32 @@ object frmCrmPersonelPerformansRapor: TfrmCrmPersonelPerformansRapor
       Left = 0
       Top = 52
       Width = 1100
-      Height = 588
+      Height = 648
       Hint = ''
       ActivePage = tsGorevOzet
-      Align = alClient
       TabOrder = 1
       LayoutConfig.Flex = 1
       LayoutConfig.Width = '100%'
+      LayoutConfig.Height = '100%'
       object tsGorevOzet: TUniTabSheet
         Hint = ''
         Caption = 'G'#246'rev '#214'zeti'
-        object grdGorevOzet: TUniDBGrid
+        Layout = 'vbox'
+        object urlGorevChart: TUniURLFrame
           Left = 0
           Top = 0
           Width = 1092
-          Height = 558
+          Height = 260
+          Hint = ''
+          TabOrder = 0
+          LayoutConfig.Width = '100%'
+          LayoutConfig.Height = '260'
+        end
+        object grdGorevOzet: TUniDBGrid
+          Left = 0
+          Top = 260
+          Width = 1092
+          Height = 300
           Hint = ''
           DataSource = dsGorevOzet
           Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgRowSelect, dgAlwaysShowSelection, dgConfirmDelete, dgAutoRefreshRow]
@@ -141,13 +154,15 @@ object frmCrmPersonelPerformansRapor: TfrmCrmPersonelPerformansRapor
           WebOptions.Paged = False
           WebOptions.FetchAll = True
           LoadMask.Message = 'Y'#252'kleniyor...'
-          Align = alClient
-          TabOrder = 0
+          LayoutConfig.Width = '100%'
+          LayoutConfig.Flex = 1
+          TabOrder = 1
         end
       end
       object tsGorevDetay: TUniTabSheet
         Hint = ''
         Caption = 'G'#246'rev Detay'
+        Layout = 'fit'
         object grdGorevDetay: TUniDBGrid
           Left = 0
           Top = 0
@@ -160,18 +175,30 @@ object frmCrmPersonelPerformansRapor: TfrmCrmPersonelPerformansRapor
           WebOptions.Paged = False
           WebOptions.FetchAll = True
           LoadMask.Message = 'Y'#252'kleniyor...'
-          Align = alClient
+          LayoutConfig.Width = '100%'
+          LayoutConfig.Height = '100%'
           TabOrder = 0
         end
       end
       object tsTeklifOzet: TUniTabSheet
         Hint = ''
         Caption = 'Teklif '#214'zeti'
-        object grdTeklifOzet: TUniDBGrid
+        Layout = 'vbox'
+        object urlTeklifChart: TUniURLFrame
           Left = 0
           Top = 0
           Width = 1092
-          Height = 558
+          Height = 260
+          Hint = ''
+          TabOrder = 0
+          LayoutConfig.Width = '100%'
+          LayoutConfig.Height = '260'
+        end
+        object grdTeklifOzet: TUniDBGrid
+          Left = 0
+          Top = 260
+          Width = 1092
+          Height = 300
           Hint = ''
           DataSource = dsTeklifOzet
           Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgRowSelect, dgAlwaysShowSelection, dgConfirmDelete, dgAutoRefreshRow]
@@ -179,13 +206,15 @@ object frmCrmPersonelPerformansRapor: TfrmCrmPersonelPerformansRapor
           WebOptions.Paged = False
           WebOptions.FetchAll = True
           LoadMask.Message = 'Y'#252'kleniyor...'
-          Align = alClient
-          TabOrder = 0
+          LayoutConfig.Width = '100%'
+          LayoutConfig.Flex = 1
+          TabOrder = 1
         end
       end
       object tsTeklifDetay: TUniTabSheet
         Hint = ''
         Caption = 'Teklif Detay'
+        Layout = 'fit'
         object grdTeklifDetay: TUniDBGrid
           Left = 0
           Top = 0
@@ -198,7 +227,8 @@ object frmCrmPersonelPerformansRapor: TfrmCrmPersonelPerformansRapor
           WebOptions.Paged = False
           WebOptions.FetchAll = True
           LoadMask.Message = 'Y'#252'kleniyor...'
-          Align = alClient
+          LayoutConfig.Width = '100%'
+          LayoutConfig.Height = '100%'
           TabOrder = 0
         end
       end
