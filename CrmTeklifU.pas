@@ -112,7 +112,7 @@ implementation
 uses
   System.DateUtils, System.IOUtils,
   uniGUIApplication, MainModule, DMU, TmpU, Main, Genel, CrmCariSecU, CrmStokSecU,
-  CrmAktiviteU, CrmGorevU, ServerModule, PDFGosterU, CrmIptalNedenU, CrmIptalCascadeU;
+  CrmAktiviteU, CrmGorevU, ServerModule, PDFGosterU, CrmIptalNedenU, CrmIptalCascadeU, CrmIptalLogU;
 
 function frmCrmTeklif: TfrmCrmTeklif;
 begin
@@ -700,7 +700,10 @@ begin
 
   IptalGecis := SameText(DKod, 'IPTAL') and (Trim(AIptalNeden) <> '');
   if IptalGecis then
+  begin
+    CrmIptalLogEkle(qExec, 'CRM_TEKLIF', FTeklifId, '', Trim(AIptalNeden), Tmp.xKullaniciID);
     CrmTeklifBagliKayitlariIptal(qExec, FTeklifId, Trim(AIptalNeden), Tmp.xKullaniciID);
+  end;
 
   UniMainModule.saKaydet.Show('Teklif kaydedildi.');
   if FTeklifId > 0 then

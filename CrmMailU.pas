@@ -33,10 +33,12 @@ function CrmMailTestGonder(AConn: TUniConnection; ASubeKodu: Integer;
 function CrmGunlukOzetMailGonder(AConn: TUniConnection; ASubeKodu: Integer;
   AForce: Boolean; out AHata: string): Integer;
 
+function CrmMailLogMetin(AConn: TUniConnection; AMaxKayit: Integer = 40): string;
+
 implementation
 
 uses
-  SysUtils, Classes, StrUtils, System.DateUtils, System.SyncObjs, OverbyteIcsSmtpProt, OverbyteIcsTypes,
+  SysUtils, Classes, StrUtils, System.DateUtils, OverbyteIcsSmtpProt, OverbyteIcsTypes,
   OverbyteIcsSslBase, CrmGunlukIstatistikU;
 
 var
@@ -51,7 +53,7 @@ begin
 end;
 
 procedure CrmSmtpOrtakAyar(const Cfg: TCrmMailConfig; Smtp: TSyncSmtpCli;
-  const AAlici, AKonu: string; ABody: TStrings);
+  const AAlici, AKonu: string; ABody: TStrings; AIsHtml: Boolean = False);
 var
   GonderenAd: string;
 begin
@@ -59,7 +61,7 @@ begin
   Smtp.SocketFamily := sfIPv4;
   Smtp.Host := Trim(Cfg.SmtpHost);
   Smtp.Port := IntToStr(Cfg.SmtpPort);
-  Smtp.Timeout := 60;
+  Smtp.Timeout := 120;
   GonderenAd := Trim(Cfg.GonderenAd);
   if GonderenAd = '' then
     GonderenAd := 'Y'#252'cel CRM';
@@ -73,6 +75,10 @@ begin
   Smtp.OnGetData := nil;
   Smtp.CharSet := 'UTF-8';
   Smtp.ConvertToCharset := True;
+  if AIsHtml then
+    Smtp.ContentType := smtpHtml
+  else
+    Smtp.ContentType := smtpPlainText;
   if (Trim(Cfg.Kullanici) <> '') and (Cfg.Sifre <> '') then
   begin
     Smtp.Username := Trim(Cfg.Kullanici);
@@ -116,6 +122,8 @@ begin
   AHata := '';
   if not CrmSmtpOpenDene(Smtp, AHata) then
   begin
+    if AHata = '' then
+      AHata := Trim(Smtp.ErrorMessage);
     if AHata = '' then
       AHata := 'SMTP baglantisi kurulamadi.';
     Exit;
@@ -270,68 +278,7 @@ begin
 end;
 
 function CrmMailGonderWorker(const Cfg: TCrmMailConfig; const AAlici, AKonu, AGovde: string;
-  out AHata: string): Boolean; forward;
-
-type
-  TCrmMailSendJob = class
-  private
-    FCfg: TCrmMailConfig;
-    FAlici, FKonu, FGovde: string;
-    FOk: Boolean;
-    FHata: string;
-    procedure DoSend;
-  public
-    constructor Create(const ACfg: TCrmMailConfig; const AAlici, AKonu, AGovde: string);
-    function Run: Boolean;
-    property Hata: string read FHata;
-  end;
-
-constructor TCrmMailSendJob.Create(const ACfg: TCrmMailConfig; const AAlici, AKonu, AGovde: string);
-begin
-  inherited Create;
-  FCfg := ACfg;
-  FAlici := AAlici;
-  FKonu := AKonu;
-  FGovde := AGovde;
-  FOk := False;
-  FHata := '';
-end;
-
-procedure TCrmMailSendJob.DoSend;
-begin
-  FOk := CrmMailGonderWorker(FCfg, FAlici, FKonu, FGovde, FHata);
-end;
-
-function TCrmMailSendJob.Run: Boolean;
-var
-  DoneEvt: TEvent;
-  Job: TCrmMailSendJob;
-begin
-  Job := Self;
-  DoneEvt := TEvent.Create(nil, True, False, '');
-  try
-    TThread.CreateAnonymousThread(
-      procedure
-      begin
-        try
-          Job.DoSend;
-        finally
-          DoneEvt.SetEvent;
-        end;
-      end).Start;
-    if DoneEvt.WaitFor(90000) <> wrSignaled then
-    begin
-      FHata := 'Mail gonderim zaman asimi (90 sn).';
-      FOk := False;
-    end;
-    Result := FOk;
-  finally
-    DoneEvt.Free;
-  end;
-end;
-
-function CrmMailGonderWorker(const Cfg: TCrmMailConfig; const AAlici, AKonu, AGovde: string;
-  out AHata: string): Boolean;
+  AIsHtml: Boolean; out AHata: string): Boolean;
 var
   Body: TStringList;
   Sync: TSyncSmtpCli;
@@ -353,7 +300,7 @@ begin
         SslCtx.SslVerifyPeer := False;
         SslSmtp.SslContext := SslCtx;
         SslSmtp.SslType := smtpTlsExplicit;
-        CrmSmtpOrtakAyar(Cfg, SslSmtp, AAlici, AKonu, Body);
+        CrmSmtpOrtakAyar(Cfg, SslSmtp, AAlici, AKonu, Body, AIsHtml);
         Result := CrmSmtpGonderSync(SslSmtp, HataDetay);
       finally
         SslSmtp.Free;
@@ -364,7 +311,7 @@ begin
     begin
       Sync := TSyncSmtpCli.Create(nil);
       try
-        CrmSmtpOrtakAyar(Cfg, Sync, AAlici, AKonu, Body);
+        CrmSmtpOrtakAyar(Cfg, Sync, AAlici, AKonu, Body, AIsHtml);
         Result := CrmSmtpGonderSync(Sync, HataDetay);
       finally
         Sync.Free;
@@ -379,9 +326,7 @@ begin
 end;
 
 function CrmMailGonder(const Cfg: TCrmMailConfig; const AAlici, AKonu, AGovde: string;
-  out AHata: string): Boolean;
-var
-  Job: TCrmMailSendJob;
+  out AHata: string; AIsHtml: Boolean = False): Boolean;
 begin
   Result := False;
   AHata := '';
@@ -401,13 +346,7 @@ begin
     Exit;
   end;
 
-  Job := TCrmMailSendJob.Create(Cfg, AAlici, AKonu, AGovde);
-  try
-    Result := Job.Run;
-    AHata := Job.Hata;
-  finally
-    Job.Free;
-  end;
+  Result := CrmMailGonderWorker(Cfg, AAlici, AKonu, AGovde, AIsHtml, AHata);
 end;
 
 function CrmGorevDetayMetni(AConn: TUniConnection; AGorevId, AAktiviteId: Int64): string;
@@ -850,32 +789,32 @@ begin
     CrmOzetAlicilariDoldur(AConn, ASubeKodu, Alicilar);
     if Alicilar.Count = 0 then
     begin
-      AHata := 'Ozet mail alicisi tanimli degil.';
+      AHata := 'Ozet mail alicisi tanimli degil. CRM Mail > Alicilar alanina e-posta girin ' +
+        'veya Rota onay e-posta / Admin kullanici EPOSTA tanimlayin.';
       CrmMailLogYaz(AConn, 0, 0, '', 'CRM Gunluk Ozet', 'ATLANDI', AHata);
       Exit;
     end;
 
-    CrmGunlukOzetYukle(AConn, Bugun, Bugun, Ozet);
+    if AForce then
+      CrmGunlukOzetYukle(AConn, StartOfTheMonth(Bugun), Bugun, Ozet)
+    else
+      CrmGunlukOzetYukle(AConn, Bugun, Bugun, Ozet);
     if Trim(BaseUrl) <> '' then
     begin
       if (Length(BaseUrl) > 0) and (BaseUrl[Length(BaseUrl)] = '/') then
         Delete(BaseUrl, Length(BaseUrl), 1);
-      BaseUrl := BaseUrl; { dashboard link = uygulama ana URL; kullanici CRM > Gunluk Ozet acar }
     end;
-    Konu := 'CRM Gunluk Ozet — ' + FormatDateTime('dd.mm.yyyy', Bugun);
-    Govde := CrmGunlukOzetMetin(Ozet);
-    if Trim(BaseUrl) <> '' then
-      Govde := Govde + sLineBreak + sLineBreak +
-        'Dashboard: ' + BaseUrl + sLineBreak +
-        '(Giris sonrasi: CRM menü > Günlük Özet)'
+    if Ozet.Bas <> Ozet.Bit then
+      Konu := 'CRM G'#252'nl'#252'k '#214'zet - ' + FormatDateTime('dd.mm.yyyy', Ozet.Bas) +
+        ' - ' + FormatDateTime('dd.mm.yyyy', Ozet.Bit)
     else
-      Govde := Govde + sLineBreak + sLineBreak +
-        '(Giris sonrasi: CRM menü > Günlük Özet)';
+      Konu := 'CRM G'#252'nl'#252'k '#214'zet - ' + FormatDateTime('dd.mm.yyyy', Ozet.Bas);
+    Govde := CrmGunlukOzetHtml(Ozet, BaseUrl);
 
     SonHata := '';
     for Alici in Alicilar do
     begin
-      if CrmMailGonder(Cfg, Alici, Konu, Govde, AHata) then
+      if CrmMailGonder(Cfg, Alici, Konu, Govde, AHata, True) then
       begin
         Inc(Result);
         CrmMailLogYaz(AConn, 0, 0, Alici, Konu, 'OK', 'GUNLUK_OZET');
@@ -903,9 +842,59 @@ begin
       AHata := '';
     end
     else if SonHata <> '' then
-      AHata := SonHata;
+      AHata := SonHata
+    else
+      AHata := Format('Hicbir aliciya gonderilemedi. Denenen: %s', [Alicilar.CommaText]);
   finally
     Alicilar.Free;
+  end;
+end;
+
+function CrmMailLogMetin(AConn: TUniConnection; AMaxKayit: Integer): string;
+var
+  Q: TUniQuery;
+  SL: TStringList;
+  Tarih, Durum, Alici, Konu, Hata: string;
+begin
+  Result := '';
+  if (AConn = nil) or not AConn.Connected then
+    Exit('Veritabani baglantisi yok.');
+  if AMaxKayit <= 0 then
+    AMaxKayit := 40;
+  if CrmScalarStr(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_MAIL_LOG'',''U'') IS NULL THEN ''0'' ELSE ''1'' END') <> '1' then
+    Exit('CRM_MAIL_LOG tablosu yok (sema v19+).');
+  SL := TStringList.Create;
+  try
+    Q := TUniQuery.Create(nil);
+    try
+      Q.Connection := AConn;
+      Q.SQL.Text :=
+        'SELECT TOP (' + IntToStr(AMaxKayit) + ') GONDERIM_UTC, ALICI_EPOSTA, KONU, DURUM, HATA_MESAJI ' +
+        'FROM dbo.CRM_MAIL_LOG ORDER BY LOG_ID DESC';
+      Q.Open;
+      while not Q.Eof do
+      begin
+        Tarih := FormatDateTime('dd.mm.yyyy hh:nn:ss', Q.FieldByName('GONDERIM_UTC').AsDateTime);
+        Durum := Trim(Q.FieldByName('DURUM').AsString);
+        Alici := Trim(Q.FieldByName('ALICI_EPOSTA').AsString);
+        Konu := Trim(Q.FieldByName('KONU').AsString);
+        Hata := Trim(Q.FieldByName('HATA_MESAJI').AsString);
+        SL.Add(Format('[%s] %s | %s | %s', [Tarih, Durum, Alici, Konu]));
+        if Hata <> '' then
+          SL.Add('  -> ' + Hata);
+        Q.Next;
+      end;
+      Q.Close;
+    finally
+      Q.Free;
+    end;
+    if SL.Count = 0 then
+      Result := '(Henuz mail log kaydi yok.)'
+    else
+      Result := SL.Text;
+  finally
+    SL.Free;
   end;
 end;
 

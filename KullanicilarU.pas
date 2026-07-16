@@ -45,12 +45,17 @@ type
     qKullaniciNetsisSubeKodu: TIntegerField;
     qKullaniciNetsisDepoKodu: TIntegerField;
     UniDBLookupComboBox1: TUniDBLookupComboBox;
+    cmbUstYonetici: TUniDBLookupComboBox;
     qKullaniciGrupKullaniciGrupID: TIntegerField;
     qKullaniciGrupKullaniciGrupAd: TStringField;
     qKullaniciLKullaniciGrup: TStringField;
     qKullaniciNetsisPlasiyerKodu: TStringField;
     qKullaniciDovizTakipHangisi: TSmallintField;
     qKullaniciEPOSTA: TStringField;
+    qKullaniciUST_YONETICI_ID: TIntegerField;
+    qKullaniciLUstYonetici: TStringField;
+    qUstYonetici: TUniQuery;
+    dsUstYonetici: TUniDataSource;
     procedure UniFormShow(Sender: TObject);
     procedure UniButton1Click(Sender: TObject);
     procedure bntKaydetClick(Sender: TObject);
@@ -119,6 +124,7 @@ procedure TfrmKullanicilar.UniFormShow(Sender: TObject);
 begin
   qDepo.Open;
   qKullaniciGrup.Open;
+  qUstYonetici.Open;
   qKullanici.Open;
 end;
 

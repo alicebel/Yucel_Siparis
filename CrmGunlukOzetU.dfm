@@ -193,79 +193,109 @@ object frmCrmGunlukOzet: TfrmCrmGunlukOzet
         TabOrder = 5
       end
     end
-    object urlChart: TUniURLFrame
+    object pgc: TUniPageControl
       Left = 0
       Top = 140
       Width = 1100
-      Height = 260
+      Height = 560
       Hint = ''
+      ActivePage = tsGrafikler
       TabOrder = 2
-      LayoutConfig.Width = '100%'
-      LayoutConfig.Height = '260'
-    end
-    object grdPersonel: TUniDBGrid
-      Left = 0
-      Top = 400
-      Width = 1100
-      Height = 300
-      Hint = ''
-      DataSource = dsPersonel
-      Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgRowSelect, dgConfirmDelete, dgAutoRefreshRow]
-      LoadMask.Message = 'Yukleniyor...'
-      LayoutConfig.Width = '100%'
       LayoutConfig.Flex = 1
-      TabOrder = 3
-      Columns = <
-        item
-          FieldName = 'PERSONEL'
-          Title.Caption = 'Personel'
-          Width = 160
+      LayoutConfig.Width = '100%'
+      LayoutConfig.Height = '100%'
+      object tsGrafikler: TUniTabSheet
+        Hint = ''
+        Caption = 'Grafikler'
+        Layout = 'fit'
+        object urlChart: TUniURLFrame
+          Left = 0
+          Top = 0
+          Width = 1092
+          Height = 532
+          Hint = ''
+          TabOrder = 0
+          ParentColor = False
+          Color = clBtnFace
+          LayoutConfig.Width = '100%'
+          LayoutConfig.Height = '100%'
+          ClientEvents.UniEvents.Strings = (
+            
+              'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'  config.name' +
+              ' = '#39'urlChart'#39';'#13#10'}')
         end
-        item
-          FieldName = 'GOREV_TOPLAM'
-          Title.Caption = 'Gorev'
-          Width = 70
+      end
+      object tsTablo: TUniTabSheet
+        Hint = ''
+        Caption = 'Plasiyer tablosu'
+        Layout = 'fit'
+        object grdPersonel: TUniDBGrid
+          Left = 0
+          Top = 0
+          Width = 1092
+          Height = 532
+          Hint = ''
+          DataSource = dsPersonel
+          Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgRowSelect, dgConfirmDelete, dgAutoRefreshRow]
+          WebOptions.Paged = False
+          WebOptions.FetchAll = True
+          LoadMask.Message = 'Yukleniyor...'
+          LayoutConfig.Width = '100%'
+          LayoutConfig.Height = '100%'
+          TabOrder = 0
+          Columns = <
+            item
+              FieldName = 'PERSONEL'
+              Title.Caption = 'Personel'
+              Width = 160
+            end
+            item
+              FieldName = 'GOREV_TOPLAM'
+              Title.Caption = 'Gorev'
+              Width = 70
+            end
+            item
+              FieldName = 'GOREV_TAMAM'
+              Title.Caption = 'Tamam'
+              Width = 70
+            end
+            item
+              FieldName = 'GOREV_ACIK'
+              Title.Caption = 'Acik'
+              Width = 60
+            end
+            item
+              FieldName = 'GOREV_GECIKEN'
+              Title.Caption = 'Geciken'
+              Width = 70
+            end
+            item
+              FieldName = 'GOREV_PCT'
+              Title.Caption = '%'
+              Width = 60
+            end
+            item
+              FieldName = 'BUGUN_KAPATAN'
+              Title.Caption = 'Bugun kapatti'
+              Width = 100
+            end
+            item
+              FieldName = 'ZIYARET_TOPLAM'
+              Title.Caption = 'Ziyaret'
+              Width = 70
+            end
+            item
+              FieldName = 'ZIYARET_TAMAM'
+              Title.Caption = 'Ziy. tamam'
+              Width = 80
+            end
+            item
+              FieldName = 'ZIYARET_PCT'
+              Title.Caption = 'Ziy. %'
+              Width = 60
+            end>
         end
-        item
-          FieldName = 'GOREV_TAMAM'
-          Title.Caption = 'Tamam'
-          Width = 70
-        end
-        item
-          FieldName = 'GOREV_ACIK'
-          Title.Caption = 'Acik'
-          Width = 60
-        end
-        item
-          FieldName = 'GOREV_GECIKEN'
-          Title.Caption = 'Geciken'
-          Width = 70
-        end
-        item
-          FieldName = 'GOREV_PCT'
-          Title.Caption = '%'
-          Width = 60
-        end
-        item
-          FieldName = 'BUGUN_KAPATAN'
-          Title.Caption = 'Bugun kapatti'
-          Width = 100
-        end
-        item
-          FieldName = 'ZIYARET_TOPLAM'
-          Title.Caption = 'Ziyaret'
-          Width = 70
-        end
-        item
-          FieldName = 'ZIYARET_TAMAM'
-          Title.Caption = 'Ziy. tamam'
-          Width = 80
-        end
-        item
-          FieldName = 'ZIYARET_PCT'
-          Title.Caption = 'Ziy. %'
-          Width = 60
-        end>
+      end
     end
   end
   object qPersonel: TUniQuery

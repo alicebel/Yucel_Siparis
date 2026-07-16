@@ -1,0 +1,13 @@
+-- CRM sema v43: Kullanici ust yonetici hiyerarsisi
+IF COL_LENGTH('dbo.Kullanici', 'UST_YONETICI_ID') IS NULL
+  ALTER TABLE dbo.Kullanici ADD UST_YONETICI_ID INT NULL;
+
+IF NOT EXISTS (
+  SELECT 1 FROM sys.indexes
+  WHERE name = 'IX_Kullanici_UST_YONETICI' AND object_id = OBJECT_ID('dbo.Kullanici'))
+  CREATE INDEX IX_Kullanici_UST_YONETICI ON dbo.Kullanici (UST_YONETICI_ID)
+  WHERE UST_YONETICI_ID IS NOT NULL;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 43)
+  INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA)
+  VALUES (43, N'Kullanici.UST_YONETICI_ID hiyerarşi');

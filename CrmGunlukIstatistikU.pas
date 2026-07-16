@@ -50,12 +50,12 @@ procedure CrmGunlukOzetYukle(AConn: TUniConnection; ABas, ABit: TDateTime;
 
 function CrmGunlukOzetMetin(const AOzet: TCrmGunlukOzet): string;
 function CrmGunlukOzetHtml(const AOzet: TCrmGunlukOzet; const ADashboardUrl: string): string;
-function CrmGunlukChartHtml(const AOzet: TCrmGunlukOzet): string;
+function CrmGunlukChartHtml(const AOzet: TCrmGunlukOzet; const ACacheJsUrl: string = ''): string;
 
 implementation
 
 uses
-  System.DateUtils, System.Math, StrUtils;
+  System.DateUtils, System.Math, StrUtils, CrmChartU;
 
 function ScalarInt(AConn: TUniConnection; const ASQL: string;
   ABas, ABit: TDateTime): Integer;
@@ -228,33 +228,38 @@ var
   SL: TStringList;
   I: Integer;
   P: TCrmGunlukPersonel;
+  Donem: string;
 begin
   SL := TStringList.Create;
   try
-    SL.Add('CRM Gunluk Ozet — ' + FormatDateTime('dd.mm.yyyy', AOzet.Bas));
+    Donem := FormatDateTime('dd.mm.yyyy', AOzet.Bas);
+    if AOzet.Bas <> AOzet.Bit then
+      Donem := Donem + ' - ' + FormatDateTime('dd.mm.yyyy', AOzet.Bit);
+    SL.Add('CRM G'#252'nl'#252'k '#214'zet - ' + Donem);
     SL.Add('');
-    SL.Add('=== Bugun ne oldu? ===');
-    SL.Add(Format('Aktivite acilan: %d', [AOzet.Kpi.AktiviteAcilan]));
+    SL.Add('=== Bug'#252'n ne oldu? ===');
+    SL.Add(Format('Aktivite a'#231#305'lan: %d', [AOzet.Kpi.AktiviteAcilan]));
     SL.Add(Format('Aktivite kapanan: %d', [AOzet.Kpi.AktiviteKapanan]));
-    SL.Add(Format('Gorev acilan: %d', [AOzet.Kpi.GorevAcilan]));
-    SL.Add(Format('Gorev tamamlanan: %d', [AOzet.Kpi.GorevTamamlanan]));
-    SL.Add(Format('Gorev acik (plan bugun): %d', [AOzet.Kpi.GorevAcik]));
-    SL.Add(Format('Gorev geciken: %d', [AOzet.Kpi.GorevGeciken]));
-    SL.Add(Format('Gorev tamamlanma: %.1f%%', [AOzet.Kpi.GorevTamamPct]));
-    SL.Add(Format('Teklif -> Netsis siparis: %d', [AOzet.Kpi.SipariseDonusen]));
+    SL.Add(Format('G'#246'rev a'#231#305'lan: %d', [AOzet.Kpi.GorevAcilan]));
+    SL.Add(Format('G'#246'rev tamamlanan: %d', [AOzet.Kpi.GorevTamamlanan]));
+    SL.Add(Format('G'#246'rev a'#231#305'k (plan): %d', [AOzet.Kpi.GorevAcik]));
+    SL.Add(Format('G'#246'rev geciken: %d', [AOzet.Kpi.GorevGeciken]));
+    SL.Add(Format('G'#246'rev tamamlanma: %.1f%%', [AOzet.Kpi.GorevTamamPct]));
+    SL.Add(Format('Teklif -> Netsis sipari'#351': %d', [AOzet.Kpi.SipariseDonusen]));
     SL.Add(Format('Rota ziyaret tamam: %d / %d (%.1f%%)',
       [AOzet.Kpi.RotaZiyaretTamam, AOzet.Kpi.RotaZiyaretToplam, AOzet.Kpi.RotaZiyaretPct]));
     SL.Add('');
-    SL.Add('=== Personel ===');
+    SL.Add('=== Plasiyer bazinda ===');
     for I := 0 to High(AOzet.Personel) do
     begin
       P := AOzet.Personel[I];
-      SL.Add(Format('%s | Gorev %d/%d (%.0f%%) | Bugun kapatti: %d | Ziyaret %d/%d (%.0f%%)',
-        [P.Personel, P.GorevTamam, P.GorevToplam, P.GorevPct, P.BugunKapatan,
-         P.ZiyaretTamam, P.ZiyaretToplam, P.ZiyaretPct]));
+      SL.Add(Format(
+        '%s | G'#246'rev %d/%d (%.0f%%) | A'#231#305'k: %d | Geciken: %d | Bug'#252'n kapatt'#305': %d | Ziyaret %d/%d (%.0f%%)',
+        [P.Personel, P.GorevTamam, P.GorevToplam, P.GorevPct, P.GorevAcik, P.GorevGeciken,
+         P.BugunKapatan, P.ZiyaretTamam, P.ZiyaretToplam, P.ZiyaretPct]));
     end;
     if Length(AOzet.Personel) = 0 then
-      SL.Add('(Personel kaydi yok)');
+      SL.Add('(Plasiyer kayd'#305' yok)');
     Result := SL.Text;
   finally
     SL.Free;
@@ -274,45 +279,63 @@ var
   SL: TStringList;
   I: Integer;
   P: TCrmGunlukPersonel;
-  Url: string;
+  Url, Donem: string;
 begin
   SL := TStringList.Create;
   try
-    SL.Add('<html><body style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222">');
-    SL.Add('<h2 style="color:#315b7d">CRM Gunluk Ozet — ' +
-      FormatDateTime('dd.mm.yyyy', AOzet.Bas) + '</h2>');
+    Donem := FormatDateTime('dd.mm.yyyy', AOzet.Bas);
+    if AOzet.Bas <> AOzet.Bit then
+      Donem := Donem + ' - ' + FormatDateTime('dd.mm.yyyy', AOzet.Bit);
+    SL.Add('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#222">');
+    SL.Add('<h2 style="color:#315b7d">CRM G'#252'nl'#252'k '#214'zet - ' + HtmlEsc(Donem) + '</h2>');
     Url := Trim(ADashboardUrl);
     if Url <> '' then
       SL.Add('<p><a href="' + HtmlEsc(Url) +
         '" style="background:#315b7d;color:#fff;padding:8px 14px;text-decoration:none;border-radius:4px">' +
-        'Gunluk Ozet Dashboard</a></p>' +
-        '<p style="color:#666;font-size:12px">Giris yaptiktan sonra: CRM menü &gt; Günlük Özet</p>');
+        'Uygulamayi a'#231' &rarr; G'#252'nl'#252'k '#214'zet</a></p>' +
+        '<p style="color:#666;font-size:12px">Giri'#351' yapt'#305'ktan sonra: <b>CRM</b> men'#252' &gt; <b>G'#252'nl'#252'k '#214'zet</b> ' +
+        '(grafikler ve plasiyer tablosu)</p>');
+    if AOzet.Bas <> AOzet.Bit then
+      SL.Add('<h3 style="color:#315b7d">D'#246'nem '#246'zeti</h3>')
+    else
+      SL.Add('<h3 style="color:#315b7d">Bug'#252'n ne oldu?</h3>');
     SL.Add('<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;margin:12px 0">');
-    SL.Add('<tr style="background:#eee"><th align="left">Metrik</th><th align="right">Deger</th></tr>');
-    SL.Add(Format('<tr><td>Aktivite acilan</td><td align="right">%d</td></tr>', [AOzet.Kpi.AktiviteAcilan]));
+    SL.Add('<tr style="background:#eee"><th align="left">Metrik</th><th align="right">De'#287'er</th></tr>');
+    SL.Add(Format('<tr><td>Aktivite a'#231#305'lan</td><td align="right">%d</td></tr>', [AOzet.Kpi.AktiviteAcilan]));
     SL.Add(Format('<tr><td>Aktivite kapanan</td><td align="right">%d</td></tr>', [AOzet.Kpi.AktiviteKapanan]));
-    SL.Add(Format('<tr><td>Gorev acilan</td><td align="right">%d</td></tr>', [AOzet.Kpi.GorevAcilan]));
-    SL.Add(Format('<tr><td>Gorev tamamlanan</td><td align="right">%d</td></tr>', [AOzet.Kpi.GorevTamamlanan]));
-    SL.Add(Format('<tr><td>Gorev acik</td><td align="right">%d</td></tr>', [AOzet.Kpi.GorevAcik]));
-    SL.Add(Format('<tr><td>Gorev geciken</td><td align="right">%d</td></tr>', [AOzet.Kpi.GorevGeciken]));
-    SL.Add(Format('<tr><td>Gorev tamamlanma %%</td><td align="right">%.1f</td></tr>', [AOzet.Kpi.GorevTamamPct]));
-    SL.Add(Format('<tr><td>Teklif → Netsis siparis</td><td align="right">%d</td></tr>', [AOzet.Kpi.SipariseDonusen]));
+    SL.Add(Format('<tr><td>G'#246'rev a'#231#305'lan</td><td align="right">%d</td></tr>', [AOzet.Kpi.GorevAcilan]));
+    SL.Add(Format('<tr><td>G'#246'rev tamamlanan</td><td align="right">%d</td></tr>', [AOzet.Kpi.GorevTamamlanan]));
+    SL.Add(Format('<tr><td>G'#246'rev a'#231#305'k</td><td align="right">%d</td></tr>', [AOzet.Kpi.GorevAcik]));
+    if AOzet.Kpi.GorevGeciken > 0 then
+      SL.Add(Format('<tr style="background:#ffebee"><td><b>G'#246'rev geciken</b></td><td align="right"><b>%d</b></td></tr>',
+        [AOzet.Kpi.GorevGeciken]))
+    else
+      SL.Add(Format('<tr><td>G'#246'rev geciken</td><td align="right">%d</td></tr>', [AOzet.Kpi.GorevGeciken]));
+    SL.Add(Format('<tr><td>G'#246'rev tamamlanma %%</td><td align="right">%.1f</td></tr>', [AOzet.Kpi.GorevTamamPct]));
+    SL.Add(Format('<tr><td>Teklif &rarr; Netsis sipari'#351'</td><td align="right">%d</td></tr>', [AOzet.Kpi.SipariseDonusen]));
     SL.Add(Format('<tr><td>Rota ziyaret</td><td align="right">%d / %d (%.1f%%)</td></tr>',
       [AOzet.Kpi.RotaZiyaretTamam, AOzet.Kpi.RotaZiyaretToplam, AOzet.Kpi.RotaZiyaretPct]));
     SL.Add('</table>');
-    SL.Add('<h3>Personel</h3>');
-    SL.Add('<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;width:100%">');
-    SL.Add('<tr style="background:#eee"><th>Personel</th><th>Gorev</th><th>%</th><th>Bugun kapatti</th><th>Ziyaret</th><th>%</th></tr>');
+    SL.Add('<h3 style="color:#315b7d">Plasiyer bazinda</h3>');
+    SL.Add('<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;width:100%;font-size:13px">');
+    SL.Add('<tr style="background:#eee"><th>Plasiyer</th><th>G'#246'rev</th><th>%</th><th>A'#231#305'k</th><th>Geciken</th>' +
+      '<th>Bug'#252'n kapatt'#305'</th><th>Ziyaret</th><th>Ziy.%</th></tr>');
     for I := 0 to High(AOzet.Personel) do
     begin
       P := AOzet.Personel[I];
-      SL.Add(Format(
-        '<tr><td>%s</td><td>%d/%d</td><td>%.0f</td><td>%d</td><td>%d/%d</td><td>%.0f</td></tr>',
-        [HtmlEsc(P.Personel), P.GorevTamam, P.GorevToplam, P.GorevPct, P.BugunKapatan,
-         P.ZiyaretTamam, P.ZiyaretToplam, P.ZiyaretPct]));
+      if P.GorevGeciken > 0 then
+        SL.Add(Format(
+          '<tr style="background:#ffebee"><td>%s</td><td>%d/%d</td><td>%.0f</td><td>%d</td><td><b>%d</b></td><td>%d</td><td>%d/%d</td><td>%.0f</td></tr>',
+          [HtmlEsc(P.Personel), P.GorevTamam, P.GorevToplam, P.GorevPct, P.GorevAcik, P.GorevGeciken,
+           P.BugunKapatan, P.ZiyaretTamam, P.ZiyaretToplam, P.ZiyaretPct]))
+      else
+        SL.Add(Format(
+          '<tr><td>%s</td><td>%d/%d</td><td>%.0f</td><td>%d</td><td>%d</td><td>%d</td><td>%d/%d</td><td>%.0f</td></tr>',
+          [HtmlEsc(P.Personel), P.GorevTamam, P.GorevToplam, P.GorevPct, P.GorevAcik, P.GorevGeciken,
+           P.BugunKapatan, P.ZiyaretTamam, P.ZiyaretToplam, P.ZiyaretPct]));
     end;
     if Length(AOzet.Personel) = 0 then
-      SL.Add('<tr><td colspan="6">(kayit yok)</td></tr>');
+      SL.Add('<tr><td colspan="8">(Plasiyer kayd'#305' yok)</td></tr>');
     SL.Add('</table></body></html>');
     Result := SL.Text;
   finally
@@ -325,10 +348,10 @@ begin
   Result := StringReplace(FormatFloat('0.##', V), ',', '.', []);
 end;
 
-function CrmGunlukChartHtml(const AOzet: TCrmGunlukOzet): string;
+function CrmGunlukChartHtml(const AOzet: TCrmGunlukOzet; const ACacheJsUrl: string): string;
 var
-  Labels, PctData: string;
-  I: Integer;
+  Labels, PctData, JsUrl: string;
+  I, RotaKalan: Integer;
   P: TCrmGunlukPersonel;
 begin
   Labels := '';
@@ -350,25 +373,64 @@ begin
     PctData := '0';
   end;
 
+  RotaKalan := AOzet.Kpi.RotaZiyaretToplam - AOzet.Kpi.RotaZiyaretTamam;
+  if RotaKalan < 0 then
+    RotaKalan := 0;
+
+  JsUrl := Trim(ACacheJsUrl);
+  if JsUrl = '' then
+    JsUrl := '/files/js/chart.umd.min.js';
+
   Result :=
     '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-    '<meta http-equiv="Content-Security-Policy" content="default-src ''self'' https: data: ''unsafe-inline'' ''unsafe-eval''">' +
-    '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>' +
-    '<style>html,body{height:100%;margin:0;padding:8px;box-sizing:border-box;font-family:Segoe UI,sans-serif;background:#f7f8fa}' +
-    '.row{display:flex;gap:12px;flex-wrap:wrap;height:calc(100% - 8px)}.box{flex:1;min-width:260px;min-height:240px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:12px;box-sizing:border-box}' +
-    'h3{margin:0 0 8px;font-size:14px;color:#315b7d}.box canvas{width:100%!important;height:200px!important}</style></head><body>' +
+    CrmChartJsLoaderScript(JsUrl) +
+    '<style>html,body{margin:0;padding:10px;box-sizing:border-box;font-family:Segoe UI,sans-serif;background:#f7f8fa;height:100%}' +
+    '.row{display:flex;gap:12px;height:calc(100% - 12px);align-items:stretch;flex-wrap:nowrap}' +
+    '.box{flex:1;min-width:0;background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px;box-sizing:border-box;display:flex;flex-direction:column}' +
+    'h3{margin:0 0 8px;font-size:14px;font-weight:600;color:#315b7d}.cwrap{position:relative;width:100%;flex:1;min-height:240px}' +
+    '.cwrap canvas{width:100%!important;height:100%!important}' +
+    '#wait{padding:12px;color:#666;font-size:14px}</style></head><body>' +
+    '<div id="wait">Grafikler yukleniyor...</div>' +
     '<div class="row">' +
-    '<div class="box"><h3>Gorev durumu (plan gunu)</h3><canvas id="c1"></canvas></div>' +
-    '<div class="box"><h3>Personel tamamlanma %</h3><canvas id="c2"></canvas></div>' +
+    '<div class="box box-pie"><h3>G'#246'rev durumu</h3><div class="cwrap"><canvas id="c1"></canvas></div></div>' +
+    '<div class="box box-rota"><h3>Rota ziyaret</h3><div class="cwrap"><canvas id="c3"></canvas></div></div>' +
+    '<div class="box box-bar"><h3>Plasiyer tamamlanma %</h3><div class="cwrap"><canvas id="c2"></canvas></div></div>' +
     '</div><script>' +
-    'function draw(){if(typeof Chart==="undefined"){document.body.innerHTML=''<div style="padding:20px;color:#c62828">Chart.js yuklenemedi (CDN/ag). KPI ve grid yine de calisir.</div>'';return;}' +
+    'var crmValueLabels={id:"crmValueLabels",afterDatasetsDraw:function(chart){' +
+    'var ctx=chart.ctx;chart.data.datasets.forEach(function(ds,dsi){' +
+    'var meta=chart.getDatasetMeta(dsi);if(meta.hidden)return;' +
+    'meta.data.forEach(function(el,idx){var val=ds.data[idx];' +
+    'if(val===null||val===undefined)return;var txt=String(val);' +
+    'if(chart.config.type==="bar")txt=Math.round(Number(val))+"%";' +
+    'if(chart.config.type==="doughnut"&&Number(val)===0)return;' +
+    'var p=el.tooltipPosition();ctx.save();' +
+    'if(chart.config.type==="doughnut"){ctx.fillStyle="#fff";ctx.font="bold 14px Segoe UI";' +
+    'ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(txt,p.x,p.y);}' +
+    'else{var bar=el,h=Math.abs(bar.base-bar.y);if(h<3)return;' +
+    'ctx.font="bold 12px Segoe UI";ctx.textAlign="center";' +
+    'if(h>=18){ctx.fillStyle="#fff";ctx.textBaseline="middle";ctx.fillText(txt,bar.x,bar.y+h/2);}' +
+    'else{ctx.fillStyle="#222";ctx.textBaseline="bottom";ctx.fillText(txt,bar.x,bar.y-4);}}' +
+    'ctx.restore();});});}};' +
+    'function draw(){crmLoadChart(function(ok){' +
+    'var w=document.getElementById("wait");if(w)w.style.display="none";' +
+    'if(!ok){document.body.innerHTML=''<div style="padding:20px;color:#c62828;font-family:Segoe UI,sans-serif">Chart.js yuklenemedi. files/js veya internet (CDN) kontrol edin.</div>'';return;}' +
+    'Chart.register(crmValueLabels);' +
     'new Chart(document.getElementById("c1"),{type:"doughnut",data:{labels:["Tamamlanan","Acik","Geciken"],' +
     'datasets:[{data:[' + IntToStr(AOzet.Kpi.GorevTamamlanan) + ',' + IntToStr(AOzet.Kpi.GorevAcik) + ',' +
     IntToStr(AOzet.Kpi.GorevGeciken) + '],backgroundColor:["#2e7d32","#f9a825","#c62828"]}]},' +
-    'options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}}}});' +
+    'options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:4,bottom:4}},' +
+    'plugins:{legend:{position:"bottom",labels:{boxWidth:12,padding:8,font:{size:12}}},tooltip:{enabled:true}}}});' +
+    'new Chart(document.getElementById("c3"),{type:"doughnut",data:{labels:["Tamamlanan","Kalan"],' +
+    'datasets:[{data:[' + IntToStr(AOzet.Kpi.RotaZiyaretTamam) + ',' + IntToStr(RotaKalan) +
+    '],backgroundColor:["#1565c0","#b0bec5"]}]},' +
+    'options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:4,bottom:4}},' +
+    'plugins:{legend:{position:"bottom",labels:{boxWidth:12,padding:8,font:{size:12}}},tooltip:{enabled:true}}}});' +
     'new Chart(document.getElementById("c2"),{type:"bar",data:{labels:[' + Labels + '],' +
     'datasets:[{label:"Tamamlanma %",data:[' + PctData + '],backgroundColor:"#315b7d"}]},' +
-    'options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,max:100}},plugins:{legend:{display:false}}}});}' +
+    'options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:8,bottom:8,left:4,right:4}},' +
+    'scales:{x:{ticks:{maxRotation:45,minRotation:45,autoSkip:false,font:{size:11}}},' +
+    'y:{beginAtZero:true,max:100,ticks:{stepSize:25,font:{size:11}}}},' +
+    'plugins:{legend:{display:false},tooltip:{enabled:true}}}});});}' +
     'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",draw);else draw();' +
     '</script></body></html>';
 end;

@@ -523,7 +523,7 @@ object frmParametreler: TfrmParametreler
             Left = 0
             Top = 0
             Width = 520
-            Height = 560
+            Height = 720
             Hint = ''
             ParentColor = False
             TabOrder = 0
@@ -725,6 +725,44 @@ object frmParametreler: TfrmParametreler
               LayoutConfig.Width = '220'
               LayoutConfig.Margin = '3 3 8 3'
               OnClick = btnParamOzetMailTestClick
+            end
+            object lblCrmMailLog: TUniLabel
+              Left = 12
+              Top = 528
+              Width = 320
+              Height = 17
+              Hint = ''
+              Caption = 'Mail gonderim logu (son kayitlar)'
+              ParentFont = False
+              Font.Height = -13
+              Font.Style = [fsBold]
+              TabOrder = 15
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Margin = '8 5 5 5'
+            end
+            object btnCrmMailLogYenile: TUniButton
+              Left = 12
+              Top = 552
+              Width = 120
+              Height = 26
+              Hint = ''
+              Caption = 'Log yenile'
+              TabOrder = 16
+              LayoutConfig.Width = '120'
+              LayoutConfig.Margin = '3 3 3 3'
+              OnClick = btnCrmMailLogYenileClick
+            end
+            object mmCrmMailLog: TUniMemo
+              Left = 12
+              Top = 584
+              Width = 480
+              Height = 120
+              Hint = ''
+              ReadOnly = True
+              TabOrder = 17
+              LayoutConfig.Width = '100%'
+              LayoutConfig.Height = '120'
+              LayoutConfig.Margin = '3 3 3 3'
             end
           end
         end

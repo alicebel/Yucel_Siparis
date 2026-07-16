@@ -317,6 +317,12 @@ object frmKullanicilar: TfrmKullanicilar
             FieldName = 'EPOSTA'
             Title.Caption = 'E-Posta'
             Width = 180
+          end
+          item
+            FieldName = 'LUstYonetici'
+            Title.Caption = #220'st Y'#246'netici'
+            Width = 140
+            Editor = cmbUstYonetici
           end>
       end
     end
@@ -351,13 +357,27 @@ object frmKullanicilar: TfrmKullanicilar
       TabOrder = 2
       Color = clWindow
     end
+    object cmbUstYonetici: TUniDBLookupComboBox
+      Left = 16
+      Top = 112
+      Width = 145
+      Hint = ''
+      DataField = 'UST_YONETICI_ID'
+      DataSource = dsKullanici
+      ListField = 'KullaniciAd'
+      ListSource = dsUstYonetici
+      KeyField = 'KullaniciID'
+      ListFieldIndex = 0
+      TabOrder = 3
+      Color = clWindow
+    end
   end
   object qKullanici: TUniQuery
     Connection = frmDM.conAsya
     SQL.Strings = (
       'select KullaniciID, KullaniciAd, KullaniciSifre, KullaniciGrupID, KullaniciDepoID,'
       'Skin, NetsisSirketKodu, NetsisSubeKodu, NetsisDepoKodu, NetsisPlasiyerKodu,'
-      'DovizTakipHangisi, EPOSTA'
+      'DovizTakipHangisi, EPOSTA, UST_YONETICI_ID'
       'from Kullanici')
     Left = 168
     Top = 304
@@ -418,6 +438,18 @@ object frmKullanicilar: TfrmKullanicilar
       FieldName = 'EPOSTA'
       Size = 255
     end
+    object qKullaniciUST_YONETICI_ID: TIntegerField
+      FieldName = 'UST_YONETICI_ID'
+    end
+    object qKullaniciLUstYonetici: TStringField
+      FieldKind = fkLookup
+      FieldName = 'LUstYonetici'
+      LookupDataSet = qUstYonetici
+      LookupKeyFields = 'KullaniciID'
+      LookupResultField = 'KullaniciAd'
+      KeyFields = 'UST_YONETICI_ID'
+      Lookup = True
+    end
   end
   object dsKullanici: TUniDataSource
     DataSet = qKullanici
@@ -446,6 +478,18 @@ object frmKullanicilar: TfrmKullanicilar
   object dsKullaniciGrup: TUniDataSource
     DataSet = qKullaniciGrup
     Left = 256
+    Top = 424
+  end
+  object qUstYonetici: TUniQuery
+    Connection = frmDM.conAsya
+    SQL.Strings = (
+      'SELECT KullaniciID, KullaniciAd FROM dbo.Kullanici ORDER BY KullaniciAd')
+    Left = 400
+    Top = 368
+  end
+  object dsUstYonetici: TUniDataSource
+    DataSet = qUstYonetici
+    Left = 400
     Top = 424
   end
   object qDepo: TUniQuery

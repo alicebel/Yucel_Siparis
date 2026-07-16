@@ -688,6 +688,7 @@ object frmCrmRotaPlan: TfrmCrmRotaPlan
         Width = 110
         Height = 36
         Hint = 'Zaman planini telefon takvimine ICS olarak indir'
+        Visible = False
         Caption = 'Takvime ICS'
         TabOrder = 2
         LayoutConfig.Margin = '0 8 0 0'

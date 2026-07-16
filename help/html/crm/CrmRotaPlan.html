@@ -9,14 +9,24 @@
 <body>
 <h1>CRM - Rota Planı</h1>
 <p>**FormName:** `CrmRotaPlan`</p>
+<p>**Son güncelleme:** 16.07.2026</p>
 <h2>Bu ekran ne işe yarar?</h2>
 <p>Günlük saha rotasının durak, personel, GPS, mesafe, zaman planı ve görev otomasyonu ile planlanması.</p>
 <h2>Ne zaman kullanılır?</h2>
 <ul>
 <li>Çok duraklı ziyaret planı oluştururken</li>
-<li>Onay sonrası görev üretimi ve km hesabı</li>
-<li>Rotayı telefonda Google Maps / Waze ile açmak veya takvime aktarmak için</li>
+<li>Onaya gönderip yönetici onayından sonra görev üretimi ve km hesabı</li>
+<li>Rotayı telefonda Google Maps ile açmak veya uygulama içi haritada görmek</li>
 </ul>
+<p>---</p>
+<h2>Hızlı akış (önerilen)</h2>
+<p>1. Başlık + plan tarihi + **atanan personel** (≥1)</p>
+<p>2. Durak ekle (cari / potansiyel / bölgeden)</p>
+<p>3. Başlangıç GPS dolu olsun → **Şube GPS sırala**</p>
+<p>4. (İsteğe bağlı) **Yol km hesapla**</p>
+<p>5. **Taslak kaydet** → **Zaman planı önizle** → onayla</p>
+<p>6. **Onaya gönder** → durum `ONAY_BEKLIYOR` (+ onay maili)</p>
+<p>7. **Admin:** Liste → `ONAY_BEKLIYOR` → rotayı aç → durum **ONAYLI** → **Kaydet** → görevler (parametreye göre)</p>
 <p>---</p>
 <h2>Üst bölüm — genel bilgiler</h2>
 <table>
@@ -26,7 +36,7 @@
 </tr></thead><tbody>
 <tr>
 <td>Başlık</td>
-<td>Rota adı (ör. "İzmir batı ziyaretleri")</td>
+<td>Rota adı (zorunlu; ör. "İzmir batı ziyaretleri")</td>
 </tr>
 <tr>
 <td>Açıklama</td>
@@ -38,11 +48,11 @@
 </tr>
 <tr>
 <td>Durum</td>
-<td>TASLAK → ONAYLI → (iptal: IPTAL)</td>
+<td>`TASLAK` → `ONAY_BEKLIYOR` → `ONAYLI` (iptal: `IPTAL`)</td>
 </tr>
 <tr>
-<td>Şube GPS şablonu</td>
-<td>Parametrelerdeki şube başlangıç/bitiş koordinatlarını yükler</td>
+<td>Rota ön tanım</td>
+<td>Parametrelerdeki şube başlangıç/bitiş GPS şablonunu yükler</td>
 </tr>
 </tbody></table>
 
@@ -53,24 +63,28 @@
 <th>Açıklama</th>
 </tr></thead><tbody>
 <tr>
-<td>Başlangıç X/Y (enlem/boylam)</td>
-<td>Otomatik sıralama ve mesafe hesabının referans noktası — genelde şube</td>
+<td>Başlangıç X/Y</td>
+<td>Otomatik sıralama ve Google Maps linkinin referansı — genelde şube</td>
 </tr>
 <tr>
 <td>Bitiş X/Y</td>
-<td>Dönüş noktası; koridor uyarısı hesabında kullanılır</td>
+<td>Dönüş noktası; koridor uyarı hesabında kullanılır</td>
 </tr>
 <tr>
-<td>Haritadan seç</td>
-<td>GPS koordinatını harita üzerinden işaretler</td>
+<td>Haritadan</td>
+<td>GPS’i harita üzerinden işaretler</td>
 </tr>
 <tr>
-<td>Parametreler &gt; Rota GPS</td>
-<td>Şube merkez koordinatlarını kalıcı tanımlar</td>
+<td>Uyarı eşik km</td>
+<td>Rota ekseninden sapma eşiği (varsayılan **80** km)</td>
+</tr>
+<tr>
+<td>Parametreler / Rota GPS</td>
+<td>Şube merkez koordinatlarını kalıcı tanımlar (`CrmParamRotaGps`)</td>
 </tr>
 </tbody></table>
 
-<p>**Önemli:** "Şube GPS sırala" butonu, başlangıç GPS'ten **en yakın komşu** algoritması ile durakları sıralar (kuş uçuşu mesafe). Yol mesafesi değildir.</p>
+<p>**Önemli:** **Şube GPS sırala**, başlangıç GPS’ten **en yakın komşu** ile durakları sıralar (kuş uçuşu). Yol mesafesi değildir; yol km için **Yol km hesapla** kullanın.</p>
 <p>---</p>
 <h2>Durak grid</h2>
 <table>
@@ -92,7 +106,7 @@
 </tr>
 <tr>
 <td>GPS</td>
-<td>Durak koordinatı (Netsis cari, CRM lokasyon veya potansiyel GPS)</td>
+<td>Durak koordinatı (Netsis cari, CRM lokasyon veya potansiyel)</td>
 </tr>
 <tr>
 <td>Bacak km</td>
@@ -111,32 +125,36 @@
 <th>Açıklama</th>
 </tr></thead><tbody>
 <tr>
-<td>Cari ekle</td>
+<td>Durak: Netsis cari</td>
 <td>Netsis cari seçerek durak ekler</td>
 </tr>
 <tr>
-<td>Potansiyel ekle</td>
-<td>Potansiyel müşteri seçer</td>
+<td>Durak: Potansiyel</td>
+<td>Potansiyel müşteri seçer (`NETSIS_CARI_KOD` varsa cari olarak eklenir)</td>
 </tr>
 <tr>
-<td>Bölgeden ekle</td>
-<td>İl/ilçe filtresi ile toplu durak</td>
+<td>Bölgeden seç</td>
+<td>İl/ilçe + GPS filtresi ile toplu durak</td>
 </tr>
 <tr>
 <td>Durak sil</td>
-<td>Seçili durağı kaldırır</td>
+<td>Seçili durağı kaldırır (bağlı görev varsa iptal eder)</td>
 </tr>
 <tr>
 <td>Yukarı / Aşağı</td>
-<td>Manuel sıra değiştirir</td>
+<td>Manuel sıra</td>
+</tr>
+<tr>
+<td>Uyarıları yenile</td>
+<td>Koridor uyarılarını yeniden hesaplar</td>
 </tr>
 <tr>
 <td>**Şube GPS sırala**</td>
-<td>Başlangıç GPS'e göre otomatik sıralama</td>
+<td>Başlangıç GPS’e göre otomatik sıralama (başlangıç GPS zorunlu)</td>
 </tr>
 <tr>
 <td>Görevleri oluştur</td>
-<td>Zaman planı onaylandıktan sonra CRM görevleri üretir</td>
+<td>Ana formda: önce zaman planı onayı gerekir</td>
 </tr>
 </tbody></table>
 
@@ -149,15 +167,15 @@
 </tr></thead><tbody>
 <tr>
 <td>Atanan personel</td>
-<td>Rotaya dahil saha personeli (çoklu)</td>
+<td>Rotaya dahil saha personeli (**≥1** kayıt ve onay için zorunlu)</td>
 </tr>
 <tr>
-<td>Mesafe hesapla</td>
-<td>Google Directions ile yol km günceller</td>
+<td>Yol km hesapla</td>
+<td>Google Directions ile yol km</td>
 </tr>
 <tr>
 <td>GPS eksik modu</td>
-<td>GPS olmayan durak: 0 km veya toplamdan hariç</td>
+<td>GPS yoksa: 0 km + uyarı **veya** toplamdan hariç</td>
 </tr>
 <tr>
 <td>Toplam km</td>
@@ -174,71 +192,192 @@
 </tr></thead><tbody>
 <tr>
 <td>Ziyaret dk</td>
-<td>Durak başına varsayılan süre</td>
+<td>Durak başına varsayılan süre (varsayılan 45)</td>
 </tr>
 <tr>
 <td>Mesai baş/bitiş</td>
-<td>Çalışma saatleri</td>
+<td>Varsayılan 09:00–18:00</td>
 </tr>
 <tr>
 <td>Hız (km/s)</td>
-<td>Yol süresi tahmini</td>
+<td>Yol süresi tahmini (varsayılan 50)</td>
 </tr>
 <tr>
 <td>Zaman planı önizle</td>
-<td>Takvim görünümünde slotları gösterir; onay → görev saatleri yazılır</td>
+<td>Slotları gösterir; rota önce kayıtlı olmalı</td>
 </tr>
 </tbody></table>
 
-<p>**Akış:** Duraklar → GPS sırala → Mesafe hesapla → Zaman planı önizle → Onayla → Kaydet → Görevleri oluştur</p>
+<p><strong>CrmRotaZamanPlan (önizleme):</strong></p>
+<ul>
+<li>Zorunlu değil; satış onaya göndermeden önce, admin onaydan önce kontrol için önerilir.</li>
+<li>Modalda **Görevleri oluştur** = zaman planını onaylar ve görevleri doğrudan üretir.</li>
+<li>Zaman planı onaylanmamışsa, ana formdan görev oluştururken saatler parametrelerden hesaplanır.</li>
+<li>Sıralama / durak değişince zaman planının yeniden onaylanması gerekir.</li>
+</ul>
 <p>---</p>
-<h2>Telefona paylaşım (footer)</h2>
+<h2>Onay iş akışı</h2>
+<h3>Roller</h3>
+<table>
+<thead><tr>
+<th>Rol</th>
+<th>Sorumluluk</th>
+</tr></thead><tbody>
+<tr>
+<td>**Satış / rota hazırlayan**</td>
+<td>Rotayı hazırlar, personel atar, **Onaya gönder**</td>
+</tr>
+<tr>
+<td>**Admin** (`Admin = 1`)</td>
+<td>`ONAY_BEKLIYOR` rotayı inceler, durum **ONAYLI** + **Kaydet**, görev otomasyonunu tetikler</td>
+</tr>
+<tr>
+<td>**Atanan personel**</td>
+<td>Görevler oluştuktan sonra görev listesinde görür</td>
+</tr>
+</tbody></table>
+
+<p>**Not:** Rota onayı **yalnızca Admin grubu** ile yapılır. Kullanıcı kartındaki **üst yönetici** (`UST_YONETICI_ID`) takvim filtresi içindir; rota onayında kullanılmaz.</p>
+<h3>Adım adım</h3>
+<p>1. **Satış:** Rota + duraklar (≥1) + personel → (önerilir) zaman planı → **Onaya gönder** → `ONAY_BEKLIYOR`</p>
+<p>2. **Admin:** Mail veya listeden (`ONAY_BEKLIYOR` filtresi — admin açılışta varsayılan) → inceler → **ONAYLI** + **Kaydet**</p>
+<p>3. **Görevler:** Parametreye göre (aşağı)</p>
+<p>4. **Satış:** `ONAY_BEKLIYOR` / `ONAYLI` / `IPTAL` rotalarda düzenleyemez</p>
+<h3>Kim görev oluşturur?</h3>
+<ul>
+<li>Satış, onay beklerken görev oluşturmaz.</li>
+<li>Parametre **`ROTA_ONAYDA_GOREV_OTO`:**</li>
+</ul>
+<p>  - `0` Kapalı → Admin **Görevleri oluştur** manuel</p>
+<p>  - `1` Onayda sor (**varsayılan**) → ONAYLI kayıt sonrası diyalog</p>
+<p>  - `2` Her zaman otomatik → ONAYLI kayıtta otomatik</p>
+<p>Görev konusu örneği: `Rota: {başlık} - Durak {sıra}: {ünvan}`</p>
+<p>Atanan personel durak sırasına göre dağıtılır.</p>
+<h3>Onay maili</h3>
+<table>
+<thead><tr>
+<th>Konu</th>
+<th>`Rota onay bekliyor: {Başlık}`</th>
+</tr></thead><tbody>
+<tr>
+<td>Tetikleyici</td>
+<td>Yalnızca **Onaya gönder**</td>
+</tr>
+<tr>
+<td>Alıcı</td>
+<td>1) `PARAMETRE.ROTA_ONAY_EPOSTA` 2) yoksa Admin kullanıcıların `EPOSTA`</td>
+</tr>
+<tr>
+<td>Gövde</td>
+<td>Başlık, rota no, plan tarihi, personel, durak sayısı, km, ilk 10 durak</td>
+</tr>
+</tbody></table>
+
+<p>CRM mail kapalıysa veya alıcı yoksa gönderim log’a `ATLANDI` yazılır.</p>
+<h3>Parametreler (özet)</h3>
+<table>
+<thead><tr>
+<th>Parametre</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>`ROTA_ONAY_EPOSTA`</td>
+<td>Onaya gönderilince mail alıcıları</td>
+</tr>
+<tr>
+<td>`ROTA_ONAYDA_GOREV_OTO`</td>
+<td>`0` / `1` (varsayılan) / `2`</td>
+</tr>
+<tr>
+<td>Rota GPS şablonları</td>
+<td>`CrmParamRotaGps` / Parametreler</td>
+</tr>
+</tbody></table>
+
+<h3>Teknik not (UI)</h3>
+<p>Admin **ONAYLI** + **Kaydet** sonrası görev oluşturma kayıt tamamlandıktan **sonra** çalışır; ekran kilitlenmez. Önce “Kaydedildi”, ardından (parametre “sor” ise) görev diyaloğu gelir.</p>
+<p>---</p>
+<h2>Butonlar (yetkiye göre)</h2>
+<table>
+<thead><tr>
+<th>Buton</th>
+<th>Satış</th>
+<th>Admin</th>
+</tr></thead><tbody>
+<tr>
+<td>Taslak kaydet / Kaydet</td>
+<td>Taslak kaydet (`TASLAK` / `IPTAL`)</td>
+<td>Tüm durumlar</td>
+</tr>
+<tr>
+<td>Onaya gönder</td>
+<td>Evet (Admin’de gizli)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Görevleri oluştur</td>
+<td>ONAYLI + yetki</td>
+<td>Evet</td>
+</tr>
+<tr>
+<td>Rotayı haritada / Google Maps</td>
+<td>Evet</td>
+<td>Evet</td>
+</tr>
+</tbody></table>
+
+<p>---</p>
+<h2>Harita ve telefona paylaşım</h2>
 <table>
 <thead><tr>
 <th>Buton</th>
 <th>Açıklama</th>
 </tr></thead><tbody>
 <tr>
-<td>Rotayı haritada</td>
-<td>Uygulama içi harita önizleme</td>
+<td>**Rotayı haritada**</td>
+<td>Uygulama içi harita: lacivert durak işaretleri, mavi rota çizgisi</td>
 </tr>
 <tr>
 <td>**Google Maps**</td>
-<td>Sıralı duraklarla navigasyon linki (Android Auto, telefon)</td>
+<td>Sıralı duraklarla navigasyon (başlangıç GPS zorunlu). Waypoint limiti ~10; çok durakta ilk bölüm açılır</td>
 </tr>
 <tr>
-<td>**Waze**</td>
-<td>İlk durağa Waze navigasyonu</td>
-</tr>
-<tr>
-<td>**Takvime ICS**</td>
-<td>Plan saatlerini `.ics` dosyası olarak indirir (Android/iOS takvim)</td>
+<td>Takvime ICS</td>
+<td>**Şu an arayüzde gizli** (kod mevcut; plan saatleri + zaman planı onayı gerekir). Takvim için CRM Takvim ekranını kullanın</td>
 </tr>
 </tbody></table>
 
-<p>Android Auto: Web'den Google Maps açıldığında telefon navigasyonu Auto'ya aktarılabilir.</p>
+<p>Android Auto: telefonda Google Maps açıldığında navigasyon Auto’ya aktarılabilir.</p>
 <p>---</p>
 <h2>İş kuralları</h2>
 <ul>
-<li>ONAYLI rotada düzenleme kısıtlanabilir (duruma göre butonlar kilitlenir).</li>
-<li>Rota iptalinde bağlı görevler silinmez; IPTAL durumuna çekilir.</li>
+<li>Başlık ve ≥1 personel kayıt için zorunlu; onaya göndermek için ≥1 durak.</li>
+<li>`ONAY_BEKLIYOR` / `ONAYLI` / `IPTAL`: satış düzenleyemez; yalnızca admin durum değiştirir.</li>
+<li>Liste silme: bağlı görevler iptal edilir, rota silinir.</li>
+<li>Rota durumu `IPTAL`: bağlı görevler iptal edilir (silinmez).</li>
 <li>Aynı cari/potansiyel mükerrer eklenebilir — uyarı verilir.</li>
-<li>Koridor uyarısı: durak, başlangıç-bitiş ekseninden belirli km'den fazla saparsa uyarı gösterilir.</li>
+<li>GPS’siz durak eklenebilir; koridor kontrolü yapılamaz, uyarı gösterilir.</li>
+<li>Koridor uyarısı: durak, başlangıç–bitiş ekseninden eşik km’den fazla saparsa.</li>
+<li>Maksimum durak sayısı için kodda sabit limit yoktur.</li>
 </ul>
 <p>---</p>
 <h2>Sık sorulan sorular</h2>
 <p><strong>S:</strong> Otomatik sıralama çalışmıyor?</p>
-<p><strong>C:</strong> Başlangıç GPS (X/Y) boş olabilir. Parametreler &gt; Rota GPS'ten şube konumunu tanımlayın.</p>
+<p><strong>C:</strong> Başlangıç GPS (X/Y) boş olabilir. Parametreler / Rota GPS’ten şube konumunu tanımlayıp ön tanımı seçin.</p>
 <p><strong>S:</strong> Duraklar merkeze uzaklığa göre sıralanmıyor?</p>
-<p><strong>C:</strong> Sıralama **şube başlangıç GPS** noktasından en yakın komşu mantığıyla yapılır; "merkeze km" sütunu ayrı gösterilmez.</p>
+<p><strong>C:</strong> Sıralama şube başlangıç GPS’ten en yakın komşu mantığıyladır; “merkeze km” sütunu yoktur.</p>
 <p><strong>S:</strong> Google Maps tüm durakları göstermiyor?</p>
-<p><strong>C:</strong> Google URL waypoint limiti (~10) vardır; çok durakta ilk bölüm açılır.</p>
-<p><strong>S:</strong> ICS dosyası boş?</p>
-<p><strong>C:</strong> Önce zaman planını önizleyip onaylayın; plan saatleri dolmadan ICS üretilemez.</p>
+<p><strong>C:</strong> Google URL waypoint limiti ~10’dur; çok durakta ilk bölüm açılır.</p>
+<p><strong>S:</strong> ICS / takvim butonu yok?</p>
+<p><strong>C:</strong> Takvime ICS bilerek gizlenmiştir. Plan saatleri için zaman planı + CRM Takvim kullanılabilir.</p>
+<p><strong>S:</strong> Onay yetkisi üst yöneticide mi?</p>
+<p><strong>C:</strong> Hayır. Rota onayı yalnızca **Admin** grubundadır.</p>
+<p><strong>S:</strong> ONAYLI kaydettim, görev yok?</p>
+<p><strong>C:</strong> `ROTA_ONAYDA_GOREV_OTO` değerine bakın (`0` = manuel **Görevleri oluştur**). Zaman planı modalından da görev üretilebilir.</p>
 <p>---</p>
 <h2>İlgili ekranlar</h2>
 <ul>
-<li>CrmRotaListesi, CrmRotaKmRapor, CrmParamRotaGps, CrmTakvim</li>
+<li>CrmRotaListesi, CrmRotaKmRapor, CrmParamRotaGps, CrmCariGpsListe, CrmGorevListesi, CrmTakvim, Parametreler (CRM Mail / Genel)</li>
 </ul>
 </body>
 </html>

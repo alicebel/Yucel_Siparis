@@ -1,6 +1,6 @@
 unit CrmGunlukOzetU;
 
-{ CRM gunluk ozet dashboard: KPI + Chart.js + personel grid }
+{ CRM gunluk ozet dashboard: KPI + sekmeler (grafik / tablo) }
 
 interface
 
@@ -9,6 +9,7 @@ uses
   Controls, Forms, uniGUITypes, uniGUIAbstractClasses,
   uniGUIClasses, uniGUIForm, uniGUIBaseClasses, uniPanel, uniLabel,
   uniButton, uniDateTimePicker, uniBasicGrid, uniDBGrid, uniURLFrame,
+  uniPageControl, uniMultiItem,
   Data.DB, MemDS, DBAccess, Uni, CrmGunlukIstatistikU;
 
 type
@@ -29,7 +30,10 @@ type
     lblKpi4: TUniLabel;
     lblKpi5: TUniLabel;
     lblKpi6: TUniLabel;
+    pgc: TUniPageControl;
+    tsGrafikler: TUniTabSheet;
     urlChart: TUniURLFrame;
+    tsTablo: TUniTabSheet;
     grdPersonel: TUniDBGrid;
     qPersonel: TUniQuery;
     dsPersonel: TUniDataSource;
@@ -54,7 +58,7 @@ implementation
 
 uses
   System.IOUtils, System.DateUtils,
-  uniGUIApplication, MainModule, DMU, Main, Genel, ServerModule;
+  uniGUIApplication, MainModule, DMU, Main, Genel, ServerModule, CrmChartU;
 
 function frmCrmGunlukOzet: TfrmCrmGunlukOzet;
 begin
@@ -63,9 +67,10 @@ end;
 
 procedure TfrmCrmGunlukOzet.UniFormShow(Sender: TObject);
 begin
-  Caption := 'CRM - Gunluk Ozet';
+  Caption := 'CRM - G'#252'nl'#252'k '#214'zet';
   dtBas.DateTime := Date;
   dtBit.DateTime := Date;
+  pgc.ActivePage := tsGrafikler;
   try
     OzetYukle;
   except
@@ -95,8 +100,8 @@ procedure TfrmCrmGunlukOzet.OzetYukle;
 begin
   CrmGunlukOzetYukle(frmDM.conAsya, Trunc(dtBas.DateTime), Trunc(dtBit.DateTime), FOzet);
   KpiGoster;
-  ChartGoster;
   PersonelGridYukle;
+  ChartGoster;
 end;
 
 procedure TfrmCrmGunlukOzet.KpiGoster;
@@ -115,10 +120,14 @@ end;
 
 procedure TfrmCrmGunlukOzet.ChartGoster;
 var
-  Fn, FullPath, Html: string;
+  Fn, FullPath, Html, ChartUrl, JsCacheUrl, EncUrl: string;
   Sl: TStringList;
 begin
-  Html := CrmGunlukChartHtml(FOzet);
+  if not CrmChartJsDosyaVar then
+    Exit;
+  CrmChartJsCacheKopyala(UniServerModule.LocalCachePath);
+  JsCacheUrl := UniServerModule.LocalCacheURL + CrmChartJsCacheAdi;
+  Html := CrmGunlukChartHtml(FOzet, JsCacheUrl);
   Fn := Format('crm_gunluk_%s.html', [FormatDateTime('yyyymmddhhnnsszzz', Now)]);
   FullPath := TPath.Combine(UniServerModule.LocalCachePath, Fn);
   Sl := TStringList.Create;
@@ -129,9 +138,20 @@ begin
   finally
     Sl.Free;
   end;
-  urlChart.Visible := True;
+  ChartUrl := UniServerModule.LocalCacheURL + Fn;
   urlChart.URL := '';
-  urlChart.URL := UniServerModule.LocalCacheURL + Fn;
+  urlChart.URL := ChartUrl;
+  if UniSession <> nil then
+  begin
+    EncUrl := StringReplace(ChartUrl, '\', '\\', [rfReplaceAll]);
+    EncUrl := StringReplace(EncUrl, '"', '\"', [rfReplaceAll]);
+    UniSession.AddJS(
+      'setTimeout(function(){try{' +
+      'var cmp=Ext.ComponentQuery.query("[name=urlChart]")[0];' +
+      'if(cmp&&cmp.load){cmp.load("' + EncUrl + '");}' +
+      'else if(cmp&&cmp.getFrame&&cmp.getFrame()){cmp.getFrame().dom.src="' + EncUrl + '";}' +
+      '}catch(e){}},200);');
+  end;
 end;
 
 procedure TfrmCrmGunlukOzet.PersonelGridYukle;

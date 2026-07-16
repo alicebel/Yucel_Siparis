@@ -9,7 +9,7 @@ uses
   DBAccess, Uni;
 
 const
-  CRM_SCHEMA_TARGET_VERSION = 41;
+  CRM_SCHEMA_TARGET_VERSION = 43;
 
 procedure CrmEnsureDatabase(AConn: TUniConnection);
 
@@ -2047,6 +2047,51 @@ begin
     'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (41, ''Gunluk ozet dashboard + 18:00 ozet mail parametreleri'')');
 end;
 
+procedure CrmSchemaApplyMigration42(AConn: TUniConnection);
+begin
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_IPTAL_LOG'',''U'') IS NULL THEN 0 ELSE 1 END') = 0 then
+    CrmExec(AConn,
+      'CREATE TABLE dbo.CRM_IPTAL_LOG (' +
+      'LOG_ID BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CRM_IPTAL_LOG PRIMARY KEY, ' +
+      'KAYNAK_TUR VARCHAR(20) NOT NULL, KAYNAK_ID BIGINT NULL, KAYNAK_REF NVARCHAR(50) NULL, ' +
+      'IPTAL_NEDEN NVARCHAR(500) NOT NULL, KULLANICI_ID INT NULL, ' +
+      'OLUSTURMA_UTC DATETIME2(3) NOT NULL CONSTRAINT DF_CRM_IPTAL_LOG_T DEFAULT (SYSUTCDATETIME()))');
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_IPTAL_LOG'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+  begin
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE name = ''IX_CRM_IPTAL_LOG_TUR'' AND object_id = OBJECT_ID(''dbo.CRM_IPTAL_LOG'')) THEN 1 ELSE 0 END') = 0 then
+      CrmExec(AConn,
+        'CREATE INDEX IX_CRM_IPTAL_LOG_TUR ON dbo.CRM_IPTAL_LOG (KAYNAK_TUR, OLUSTURMA_UTC DESC)');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE name = ''IX_CRM_IPTAL_LOG_REF'' AND object_id = OBJECT_ID(''dbo.CRM_IPTAL_LOG'')) THEN 1 ELSE 0 END') = 0 then
+      CrmExec(AConn,
+        'CREATE INDEX IX_CRM_IPTAL_LOG_REF ON dbo.CRM_IPTAL_LOG (KAYNAK_REF)');
+  end;
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 42) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (42, ''CRM_IPTAL_LOG ortak iptal log tablosu'')');
+end;
+
+procedure CrmSchemaApplyMigration43(AConn: TUniConnection);
+begin
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.Kullanici'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+  begin
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.Kullanici'', ''UST_YONETICI_ID'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.Kullanici ADD UST_YONETICI_ID INT NULL');
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE name = ''IX_Kullanici_UST_YONETICI'' AND object_id = OBJECT_ID(''dbo.Kullanici'')) THEN 1 ELSE 0 END') = 0 then
+      CrmExec(AConn,
+        'CREATE INDEX IX_Kullanici_UST_YONETICI ON dbo.Kullanici (UST_YONETICI_ID) WHERE UST_YONETICI_ID IS NOT NULL');
+  end;
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 43) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (43, ''Kullanici.UST_YONETICI_ID hiyerarşi'')');
+end;
+
 procedure CrmSchemaApplyMigration(const AConn: TUniConnection; AVersion: Integer);
 begin
   case AVersion of
@@ -2091,6 +2136,8 @@ begin
     39: CrmSchemaApplyMigration39(AConn);
     40: CrmSchemaApplyMigration40(AConn);
     41: CrmSchemaApplyMigration41(AConn);
+    42: CrmSchemaApplyMigration42(AConn);
+    43: CrmSchemaApplyMigration43(AConn);
   else
     raise Exception.CreateFmt('CRM sema: bilinmeyen migrasyon surumu %d', [AVersion]);
   end;

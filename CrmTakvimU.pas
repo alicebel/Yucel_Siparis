@@ -41,6 +41,7 @@ type
     procedure TakvimWebKancalari;
     procedure GuncelleVisibleMonth;
     procedure PersonelComboYukle;
+    function SeciliPersonelId: Integer;
     function ParamsStr(const Params: TUniStrings; const Key: string): string;
     function ParseIsoDatePrefix(const S: string; out ADt: TDateTime): Boolean;
     function JsonEscape(const S: string): string;
@@ -70,23 +71,91 @@ begin
 end;
 
 procedure TfrmCrmTakvim.PersonelComboYukle;
+var
+  Q: TUniQuery;
+  Adm: Boolean;
+  Kid: Integer;
+  Ad: string;
 begin
   cbPersonel.Items.Clear;
-  if Tmp.xKullaniciAdmin = 1 then
-  begin
-    cbPersonel.Items.Add('T' + #$00FC + 'm' + #$00FC);
-    cbPersonel.Items.Add('Bana atanan g' + #$00F6 + 'revler');
-    cbPersonel.Items.Add('Benim olu' + #$015F + 'turduklar' + #$0131 + 'm');
-    cbPersonel.ItemIndex := 0;
-    lblPersonel.Visible := True;
-    cbPersonel.Visible := True;
-  end
-  else
+  Adm := Tmp.xKullaniciAdmin = 1;
+
+  cbPersonel.Items.AddObject('Tumu', TObject(NativeInt(0)));
+
+  Q := TUniQuery.Create(nil);
+  try
+    Q.Connection := frmDM.conAsya;
+    if Adm then
+      Q.SQL.Text :=
+        'SELECT KullaniciID, KullaniciAd FROM dbo.Kullanici ORDER BY KullaniciAd'
+    else
+    begin
+      Q.SQL.Text :=
+        'SELECT KullaniciID, KullaniciAd FROM dbo.Kullanici ' +
+        'WHERE KullaniciID = :ME OR ISNULL(UST_YONETICI_ID, 0) = :ME ORDER BY ' +
+        'CASE WHEN KullaniciID = :ME THEN 0 ELSE 1 END, KullaniciAd';
+      Q.ParamByName('ME').AsInteger := Tmp.xKullaniciID;
+    end;
+    try
+      Q.Open;
+    except
+      on E: Exception do
+      begin
+        UniMainModule.saHata.Show('Personel listesi yuklenemedi: ' + E.Message);
+        Exit;
+      end;
+    end;
+    while not Q.Eof do
+    begin
+      Kid := Q.FieldByName('KullaniciID').AsInteger;
+      Ad := Trim(Q.FieldByName('KullaniciAd').AsString);
+      if (not Adm) and (Kid = Tmp.xKullaniciID) then
+        cbPersonel.Items.AddObject('Ben (' + Ad + ')', TObject(NativeInt(Kid)))
+      else
+        cbPersonel.Items.AddObject(Ad, TObject(NativeInt(Kid)));
+      Q.Next;
+    end;
+    Q.Close;
+  finally
+    Q.Free;
+  end;
+
+  if (not Adm) and (cbPersonel.Items.Count <= 1) then
   begin
     lblPersonel.Visible := False;
     cbPersonel.Visible := False;
-    cbPersonel.ItemIndex := 0;
+  end
+  else
+  begin
+    lblPersonel.Visible := True;
+    cbPersonel.Visible := True;
   end;
+  if cbPersonel.Items.Count > 0 then
+    cbPersonel.ItemIndex := 0;
+end;
+
+function TfrmCrmTakvim.SeciliPersonelId: Integer;
+var
+  I: Integer;
+  T: string;
+begin
+  Result := 0;
+  I := cbPersonel.ItemIndex;
+  if (I >= 0) and (I < cbPersonel.Items.Count) then
+  begin
+    Result := Integer(NativeInt(cbPersonel.Items.Objects[I]));
+    Exit;
+  end;
+  { UniGUI bazen ItemIndex'i geciktirebilir; Text ile eslestir. }
+  T := Trim(cbPersonel.Text);
+  if (T = '') or SameText(T, 'Tumu') then
+    Exit;
+  for I := 0 to cbPersonel.Items.Count - 1 do
+    if SameText(Trim(cbPersonel.Items[I]), T) then
+    begin
+      Result := Integer(NativeInt(cbPersonel.Items.Objects[I]));
+      Exit;
+    end;
 end;
 
 function TfrmCrmTakvim.ParamsStr(const Params: TUniStrings; const Key: string): string;
@@ -320,12 +389,24 @@ end;
 
 procedure TfrmCrmTakvim.FiltreDegisti(Sender: TObject);
 begin
-  EtkinlikleriYukle;
+  FCalIframeReady := False;
+  try
+    EtkinlikleriYukle;
+  except
+    on E: Exception do
+      UniMainModule.saHata.Show('Takvim yuklenemedi: ' + E.Message);
+  end;
 end;
 
 procedure TfrmCrmTakvim.btnYenileClick(Sender: TObject);
 begin
-  EtkinlikleriYukle;
+  FCalIframeReady := False;
+  try
+    EtkinlikleriYukle;
+  except
+    on E: Exception do
+      UniMainModule.saHata.Show('Takvim yuklenemedi: ' + E.Message);
+  end;
 end;
 
 procedure TfrmCrmTakvim.btnKapatClick(Sender: TObject);
@@ -375,7 +456,7 @@ var
   Aid: Int64;
   Dt, DtBit: TDateTime;
   AllDay, HasBitis: Boolean;
-  IncAkt, IncGrv, IncTam, KulMod, KulId, Adm: Integer;
+  IncAkt, IncGrv, IncTam, FiltreKul, KulId, Adm: Integer;
 begin
   if (FRangeBas = 0) or (FRangeBit <= FRangeBas) then
   begin
@@ -387,9 +468,7 @@ begin
   IncAkt := Ord(chkAktivite.Checked);
   IncGrv := Ord(chkGorev.Checked);
   IncTam := Ord(chkTamamlanan.Checked);
-  KulMod := cbPersonel.ItemIndex;
-  if KulMod < 0 then
-    KulMod := 0;
+  FiltreKul := SeciliPersonelId;
   KulId := Tmp.xKullaniciID;
   Adm := Tmp.xKullaniciAdmin;
 
@@ -401,8 +480,14 @@ begin
     'FROM dbo.CRM_AKTIVITE A ' +
     'WHERE A.TIP <> ''TASK'' AND A.AKTIVITE_TARIHI >= :BAS AND A.AKTIVITE_TARIHI < :BIT ' +
     'AND (:IA = 1) ' +
-    'AND ((:ADM = 1) AND ((:KM <> 1) OR (A.OLUSTURAN_KULLANICI_ID = :KUL)) AND ((:KM <> 2) OR (A.OLUSTURAN_KULLANICI_ID = :KUL)) ' +
-    'OR ((:ADM <> 1) AND (A.OLUSTURAN_KULLANICI_ID = :KUL))) ' +
+    'AND ( ' +
+    '  (:FILTRE > 0 AND A.OLUSTURAN_KULLANICI_ID = :FILTRE) ' +
+    '  OR (:FILTRE = 0 AND :ADM = 1) ' +
+    '  OR (:FILTRE = 0 AND :ADM <> 1 AND ( ' +
+    '       A.OLUSTURAN_KULLANICI_ID = :KUL ' +
+    '       OR A.OLUSTURAN_KULLANICI_ID IN (SELECT K2.KullaniciID FROM dbo.Kullanici K2 WHERE K2.UST_YONETICI_ID = :KUL) ' +
+    '  )) ' +
+    ') ' +
     'AND ((:IT = 1) OR (A.DURUM NOT IN (''TAMAMLANDI'',''IPTAL'',''BITTI''))) ' +
     'UNION ALL ' +
     'SELECT A.AKTIVITE_ID, A.KONU, ' +
@@ -421,8 +506,14 @@ begin
     'AND COALESCE(RD.PLAN_BAS_ZAMAN, A.AKTIVITE_TARIHI) >= :BAS ' +
     'AND COALESCE(RD.PLAN_BAS_ZAMAN, A.AKTIVITE_TARIHI) < :BIT ' +
     'AND (:IG = 1) ' +
-    'AND ((:ADM = 1) AND ((:KM <> 1) OR (G.ATANAN_KULLANICI_ID = :KUL)) AND ((:KM <> 2) OR (A.OLUSTURAN_KULLANICI_ID = :KUL OR G.ATANAN_KULLANICI_ID = :KUL)) ' +
-    'OR ((:ADM <> 1) AND (G.ATANAN_KULLANICI_ID = :KUL))) ' +
+    'AND ( ' +
+    '  (:FILTRE > 0 AND G.ATANAN_KULLANICI_ID = :FILTRE) ' +
+    '  OR (:FILTRE = 0 AND :ADM = 1) ' +
+    '  OR (:FILTRE = 0 AND :ADM <> 1 AND ( ' +
+    '       G.ATANAN_KULLANICI_ID = :KUL ' +
+    '       OR G.ATANAN_KULLANICI_ID IN (SELECT K3.KullaniciID FROM dbo.Kullanici K3 WHERE K3.UST_YONETICI_ID = :KUL) ' +
+    '  )) ' +
+    ') ' +
     'AND ((:IT = 1) OR (G.TAMAMLANDI = 0 AND A.DURUM NOT IN (''TAMAMLANDI'',''IPTAL'',''BITTI''))) ' +
     'ORDER BY ETKINLIK_TARIHI';
   qEvt.ParamByName('BAS').AsDateTime := FRangeBas;
@@ -431,7 +522,7 @@ begin
   qEvt.ParamByName('IG').AsInteger := IncGrv;
   qEvt.ParamByName('IT').AsInteger := IncTam;
   qEvt.ParamByName('ADM').AsInteger := Adm;
-  qEvt.ParamByName('KM').AsInteger := KulMod;
+  qEvt.ParamByName('FILTRE').AsInteger := FiltreKul;
   qEvt.ParamByName('KUL').AsInteger := KulId;
   qEvt.Open;
 

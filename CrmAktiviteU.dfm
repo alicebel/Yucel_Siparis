@@ -41,7 +41,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           Left = 0
           Top = 0
           Width = 632
-          Height = 520
+          Height = 600
           Hint = ''
           Align = alClient
           TabOrder = 0
@@ -458,6 +458,32 @@ object frmCrmAktivite: TfrmCrmAktivite
             Font.Color = clGray
             Font.Height = -12
             TabOrder = 31
+          end
+          object lblIptalNeden: TUniLabel
+            Left = 16
+            Top = 526
+            Width = 90
+            Height = 13
+            Hint = ''
+            Visible = False
+            Caption = 'Iptal nedeni'
+            ParentFont = False
+            Font.Charset = TURKISH_CHARSET
+            Font.Color = clMaroon
+            Font.Height = -12
+            Font.Style = [fsBold]
+            TabOrder = 32
+          end
+          object mmIptalNeden: TUniMemo
+            Left = 120
+            Top = 522
+            Width = 480
+            Height = 70
+            Hint = ''
+            Visible = False
+            ReadOnly = True
+            Color = 14811135
+            TabOrder = 33
           end
         end
         object panEkler: TUniPanel

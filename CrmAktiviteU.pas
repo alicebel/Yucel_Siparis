@@ -51,6 +51,8 @@ type
     cbOncelik: TUniComboBox;
     lblYapan: TUniLabel;
     lblYapanDeger: TUniLabel;
+    lblIptalNeden: TUniLabel;
+    mmIptalNeden: TUniMemo;
     panEkler: TUniPanel;
     lblEkler: TUniLabel;
     panEkBar: TUniPanel;
@@ -490,21 +492,26 @@ begin
   lblSiparisTar.Caption := '';
   lblSiparisAcik.Caption := '';
   YukleOncelik;
+  ComboSetOncelik('ORTA');
   EkListele;
   KontrolListesiYukle;
   YapanEtiketiGuncelle(0);
+  lblIptalNeden.Visible := False;
+  mmIptalNeden.Visible := False;
+  mmIptalNeden.Text := '';
 end;
 
 procedure TfrmCrmAktivite.YukleKayit;
 var
-  TipKod: string;
+  TipKod, DurumKod, IptalNeden: string;
   Tid: Int64;
 begin
   qLoad.Close;
+  qLoad.Fields.Clear;
   qLoad.SQL.Text :=
     'SELECT A.AKTIVITE_TIP_ID, A.AKTIVITE_DURUM_ID, A.KONU, A.ACIKLAMA, A.CARI_KOD, A.POTANSIYEL_ID, ' +
-    'A.AKTIVITE_TARIHI, A.AKTIVITE_BITIS_TARIHI, A.DURUM, A.ONCELIK, A.TEKLIF_FISNO, A.TEKLIF_ID, A.SIPARIS_NO, A.OLUSTURAN_KULLANICI_ID, ' +
-    'TK.KOD AS TIP_KOD, C.CARI_ISIM, P.FIRMA_UNVAN AS POT_UNVAN, T.TEKLIF_NO AS ESKI_TEKLIF_NO ' +
+    'A.AKTIVITE_TARIHI, A.AKTIVITE_BITIS_TARIHI, A.DURUM AS DURUM, A.ONCELIK, A.TEKLIF_FISNO, A.TEKLIF_ID, A.SIPARIS_NO, A.OLUSTURAN_KULLANICI_ID, ' +
+    'A.IPTAL_NEDEN AS IPTAL_NEDEN, TK.KOD AS TIP_KOD, C.CARI_ISIM, P.FIRMA_UNVAN AS POT_UNVAN, T.TEKLIF_NO AS ESKI_TEKLIF_NO ' +
     'FROM dbo.CRM_AKTIVITE A ' +
     'LEFT JOIN dbo.CRM_AKTIVITE_TIP TK ON TK.TIP_ID = A.AKTIVITE_TIP_ID ' +
     'LEFT JOIN YUCEL..HV_CARI_LISTESI C WITH(NOLOCK) ON C.CARI_KOD = A.CARI_KOD ' +
@@ -516,15 +523,21 @@ begin
   if qLoad.IsEmpty then
   begin
     qLoad.Close;
-    UniMainModule.saHata.Show('Aktivite bulunamad�.');
+    UniMainModule.saHata.Show('Aktivite bulunamadi.');
     YeniKayit;
     Exit;
   end;
   TipKod := qLoad.FieldByName('TIP_KOD').AsString;
+  DurumKod := '';
+  IptalNeden := '';
+  if qLoad.FindField('DURUM') <> nil then
+    DurumKod := Trim(qLoad.FieldByName('DURUM').AsString);
+  if (qLoad.FindField('IPTAL_NEDEN') <> nil) and not qLoad.FieldByName('IPTAL_NEDEN').IsNull then
+    IptalNeden := Trim(qLoad.FieldByName('IPTAL_NEDEN').AsString);
   if SameText(TipKod, 'TASK') then
   begin
     qLoad.Close;
-    UniMainModule.saHata.Show('Bu kay�t g�rev tipindedir; G�rev listesinden a��n�z.');
+    UniMainModule.saHata.Show('Bu kayit gorev tipindedir; Gorev listesinden aciniz.');
     YeniKayit;
     Exit;
   end;
@@ -607,6 +620,18 @@ begin
   else
     YapanEtiketiGuncelle(qLoad.FieldByName('OLUSTURAN_KULLANICI_ID').AsInteger);
   qLoad.Close;
+  if SameText(DurumKod, 'IPTAL') and (IptalNeden <> '') then
+  begin
+    lblIptalNeden.Visible := True;
+    mmIptalNeden.Visible := True;
+    mmIptalNeden.Text := IptalNeden;
+  end
+  else
+  begin
+    lblIptalNeden.Visible := False;
+    mmIptalNeden.Visible := False;
+    mmIptalNeden.Text := '';
+  end;
   EkListele;
   KontrolListesiYukle;
   TarihceYukle;
@@ -705,6 +730,7 @@ begin
   if FAktiviteId > 0 then
   begin
     qLoad.Close;
+    qLoad.Fields.Clear;
     qLoad.SQL.Text :=
       'SELECT KONU, ACIKLAMA, AKTIVITE_TARIHI, AKTIVITE_BITIS_TARIHI, AKTIVITE_DURUM_ID FROM dbo.CRM_AKTIVITE WHERE AKTIVITE_ID = :ID';
     qLoad.ParamByName('ID').AsLargeInt := FAktiviteId;

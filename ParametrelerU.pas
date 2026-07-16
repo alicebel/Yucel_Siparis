@@ -8,7 +8,7 @@ uses
   uniGUIClasses, uniGUIForm, uniBasicGrid, uniDBGrid, uniDBEdit, uniMultiItem,
   uniComboBox, uniDBComboBox, uniDBLookupComboBox, uniPageControl, uniPanel,
   uniCheckBox, uniDBCheckBox, uniBitBtn, uniSpeedButton, uniEdit, uniButton, uniLabel,
-  uniGUIBaseClasses, Data.DB, MemDS, DBAccess, Uni, uniSweetAlert;
+  uniGUIBaseClasses, Data.DB, MemDS, DBAccess, Uni, uniSweetAlert, uniMemo;
 
 type
   TfrmParametreler = class(TUniForm)
@@ -87,6 +87,9 @@ type
     edParamOzetMailAlicilar: TUniEdit;
     edParamAppBaseUrl: TUniEdit;
     btnParamOzetMailTest: TUniButton;
+    lblCrmMailLog: TUniLabel;
+    btnCrmMailLogYenile: TUniButton;
+    mmCrmMailLog: TUniMemo;
     qExec: TUniQuery;
     procedure UniFormShow(Sender: TObject);
     procedure btnGenelClick(Sender: TObject);
@@ -107,6 +110,7 @@ type
     procedure btnParamHaritaGpsClick(Sender: TObject);
     procedure btnParamMailTestClick(Sender: TObject);
     procedure btnParamOzetMailTestClick(Sender: TObject);
+    procedure btnCrmMailLogYenileClick(Sender: TObject);
   private
     function ParseGpsDec(const S: string): Double;
     function GpsDecToText(const V: Double): string;
@@ -119,6 +123,7 @@ type
     procedure CrmMailKaydet;
     procedure CrmOzetMailYukle;
     procedure CrmOzetMailKaydet;
+    procedure CrmMailLogYukle;
   public
   end;
 
@@ -313,15 +318,23 @@ end;
 procedure TfrmParametreler.CrmMailKaydet;
 var
   Port: Integer;
+  Sifre: string;
 begin
   Port := StrToIntDef(Trim(edParamMailPort.Text), 587);
   if Port <= 0 then
     Port := 587;
+  Sifre := edParamMailSifre.Text;
   qExec.Close;
-  qExec.SQL.Text :=
-    'UPDATE dbo.PARAMETRE SET CRM_MAIL_AKTIF = :AKTIF, CRM_MAIL_SMTP_HOST = :HOST, ' +
-    'CRM_MAIL_SMTP_PORT = :PORT, CRM_MAIL_KULLANICI = :KUL, CRM_MAIL_SIFRE = :SIFRE, ' +
-    'CRM_MAIL_GONDEREN_AD = :GAD, CRM_MAIL_USE_TLS = :TLS WHERE SUBE_KODU = :SUBE';
+  if Trim(Sifre) <> '' then
+    qExec.SQL.Text :=
+      'UPDATE dbo.PARAMETRE SET CRM_MAIL_AKTIF = :AKTIF, CRM_MAIL_SMTP_HOST = :HOST, ' +
+      'CRM_MAIL_SMTP_PORT = :PORT, CRM_MAIL_KULLANICI = :KUL, CRM_MAIL_SIFRE = :SIFRE, ' +
+      'CRM_MAIL_GONDEREN_AD = :GAD, CRM_MAIL_USE_TLS = :TLS WHERE SUBE_KODU = :SUBE'
+  else
+    qExec.SQL.Text :=
+      'UPDATE dbo.PARAMETRE SET CRM_MAIL_AKTIF = :AKTIF, CRM_MAIL_SMTP_HOST = :HOST, ' +
+      'CRM_MAIL_SMTP_PORT = :PORT, CRM_MAIL_KULLANICI = :KUL, ' +
+      'CRM_MAIL_GONDEREN_AD = :GAD, CRM_MAIL_USE_TLS = :TLS WHERE SUBE_KODU = :SUBE';
   qExec.ParamByName('SUBE').AsInteger := Tmp.xSubeKodu;
   if chkParamMailAktif.Checked then
     qExec.ParamByName('AKTIF').AsInteger := 1
@@ -330,7 +343,8 @@ begin
   qExec.ParamByName('HOST').AsString := Trim(edParamMailHost.Text);
   qExec.ParamByName('PORT').AsInteger := Port;
   qExec.ParamByName('KUL').AsString := Trim(edParamMailKullanici.Text);
-  qExec.ParamByName('SIFRE').AsString := edParamMailSifre.Text;
+  if Trim(Sifre) <> '' then
+    qExec.ParamByName('SIFRE').AsString := Sifre;
   qExec.ParamByName('GAD').AsString := Trim(edParamMailGonderenAd.Text);
   if chkParamMailTls.Checked then
     qExec.ParamByName('TLS').AsInteger := 1
@@ -393,6 +407,16 @@ begin
   end;
 end;
 
+procedure TfrmParametreler.CrmMailLogYukle;
+begin
+  mmCrmMailLog.Lines.Text := CrmMailLogMetin(frmDM.conAsya, 50);
+end;
+
+procedure TfrmParametreler.btnCrmMailLogYenileClick(Sender: TObject);
+begin
+  CrmMailLogYukle;
+end;
+
 procedure TfrmParametreler.btnParamMailTestClick(Sender: TObject);
 var
   Alici, Hata: string;
@@ -414,22 +438,31 @@ begin
     UniMainModule.saKaydet.Show('Test maili gonderildi: ' + Alici)
   else
     UniMainModule.saHata.Show('Test maili gonderilemedi: ' + Hata);
+  CrmMailLogYukle;
 end;
 
 procedure TfrmParametreler.btnParamOzetMailTestClick(Sender: TObject);
 var
   Hata: string;
   OkCount: Integer;
+  LogEk: string;
 begin
-  CrmMailKaydet;
   CrmOzetMailKaydet;
   OkCount := CrmGunlukOzetMailGonder(frmDM.conAsya, Tmp.xSubeKodu, True, Hata);
   if OkCount > 0 then
-    UniMainModule.saKaydet.Show(Format('Gunluk ozet maili gonderildi (%d alici).', [OkCount]))
+    UniMainModule.saKaydet.Show(Format('G'#252'nl'#252'k '#246'zet maili g'#246'nderildi (%d alici).', [OkCount]))
   else if Trim(Hata) <> '' then
-    UniMainModule.saHata.Show('Gunluk ozet maili gonderilemedi: ' + Hata)
+    UniMainModule.saHata.Show('G'#252'nl'#252'k '#246'zet maili g'#246'nderilemedi: ' + Hata)
   else
-    UniMainModule.saHata.Show('Gunluk ozet maili gonderilemedi (alici/SMTP kontrol edin).');
+    UniMainModule.saHata.Show('G'#252'nl'#252'k '#246'zet maili g'#246'nderilemedi (alici/SMTP kontrol edin).');
+  CrmMailLogYukle;
+  LogEk := FormatDateTime('hh:nn:ss', Now) + ' Test gunluk ozet: ';
+  if OkCount > 0 then
+    LogEk := LogEk + Format('OK (%d alici)', [OkCount])
+  else
+    LogEk := LogEk + 'HATA - ' + Hata;
+  if mmCrmMailLog.Lines.Text <> '' then
+    mmCrmMailLog.Lines.Text := LogEk + sLineBreak + mmCrmMailLog.Lines.Text;
 end;
 
 procedure TfrmParametreler.btnParamHaritaGpsClick(Sender: TObject);
@@ -465,6 +498,9 @@ end;
 procedure TfrmParametreler.btnCrmMailClick(Sender: TObject);
 begin
   UniPageControl1.ActivePage := tabCrmMail;
+  CrmMailYukle;
+  CrmOzetMailYukle;
+  CrmMailLogYukle;
 end;
 
 procedure TfrmParametreler.edCariNoTriggerEvent(Sender: TUniFormControl;

@@ -21,6 +21,7 @@ type
   private
     FNeden: string;
   public
+    property Neden: string read FNeden;
     class function Sor(const ABaslik: string; out ANeden: string): Boolean;
   end;
 
@@ -45,6 +46,7 @@ begin
   frmCrmIptalNeden.Caption := 'Iptal nedeni';
   frmCrmIptalNeden.lblBaslik.Caption := ABaslik;
   frmCrmIptalNeden.mmNeden.Text := '';
+  frmCrmIptalNeden.FNeden := '';
   if frmCrmIptalNeden.ShowModal = mrOk then
   begin
     ANeden := Trim(frmCrmIptalNeden.FNeden);
@@ -65,6 +67,7 @@ end;
 
 procedure TfrmCrmIptalNeden.btnVazgecClick(Sender: TObject);
 begin
+  FNeden := '';
   ModalResult := mrCancel;
 end;
 

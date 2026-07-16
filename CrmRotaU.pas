@@ -1554,6 +1554,7 @@ end;
 
 procedure TfrmCrmRotaPlan.UniFormShow(Sender: TObject);
 begin
+  btnIcsTakvim.Visible := False;
   EnsureDuraklarList;
   if cbDurum.Items.Count = 0 then
   begin
@@ -2970,7 +2971,7 @@ begin
     'var routePts = ' + Pts + ';'#10 +
     'function rotaBasitCizgi(map){'#10 +
     'var path=[];for(var i=0;i<routePts.length;i++)path.push(routePts[i]);'#10 +
-    'new google.maps.Polyline({path:path,geodesic:true,strokeColor:"#996633",strokeOpacity:0.9,strokeWeight:3,map:map});'#10 +
+    'new google.maps.Polyline({path:path,geodesic:true,strokeColor:"#1565c0",strokeOpacity:0.9,strokeWeight:3,map:map});'#10 +
     'var b=new google.maps.LatLngBounds();routePts.forEach(function(p){b.extend(p);});map.fitBounds(b);'#10 +
     '}'#10 +
     'function uyariBandi(map,status){'#10 +
@@ -2979,9 +2980,12 @@ begin
     'map.getDiv().appendChild(d);'#10 +
     '}'#10 +
     '// TODO : Google Maps rota gorsellestirme - durak etiketleri (label) marker ile belirginlestirilecek'#10 +
+    'function durakMarker(map,pt,txt){return new google.maps.Marker({position:pt,map:map,'#10 +
+    'label:{text:String(txt),color:"#ffffff",fontWeight:"bold",fontSize:"12px"},'#10 +
+    'icon:{path:google.maps.SymbolPath.CIRCLE,scale:14,fillColor:"#1565c0",fillOpacity:1,strokeColor:"#0d47a1",strokeWeight:2}});}'#10 +
     'function initMap(){'#10 +
     'var map = new google.maps.Map(document.getElementById("map"), { zoom: 6, center: routePts[0] });'#10 +
-    'for(var i=0;i<routePts.length;i++){if(routePts[i].label)new google.maps.Marker({position:routePts[i],map:map,label:String(routePts[i].label)});}'#10 +
+    'for(var i=0;i<routePts.length;i++){if(routePts[i].label)durakMarker(map,routePts[i],routePts[i].label);}'#10 +
     'var ds = new google.maps.DirectionsService();'#10 +
     'var o = routePts[0], d = routePts[routePts.length-1];'#10 +
     'var req = { origin: o, destination: d, travelMode: google.maps.TravelMode.DRIVING, provideRouteAlternatives: true };'#10 +
@@ -2991,7 +2995,7 @@ begin
     '}'#10 +
     'ds.route(req, function(res, status) {'#10 +
     'if (status !== google.maps.DirectionsStatus.OK) { uyariBandi(map,status); rotaBasitCizgi(map); return; }'#10 +
-    'var cols = ["' + '#cc3366' + '","' + '#339933' + '","' + '#333399' + '"];'#10 +
+    'var cols = ["' + '#1565c0' + '","' + '#1976d2' + '","' + '#0d47a1' + '"];'#10 +
     'for (var r=0;r<res.routes.length;r++) {'#10 +
     'new google.maps.Polyline({ path: res.routes[r].overview_path, strokeColor: cols[r % cols.length], strokeOpacity: 0.85, strokeWeight: 5, map: map });'#10 +
     '}'#10 +

@@ -32,6 +32,7 @@ type
     UniButton14: TUniButton;
     UniButton15: TUniButton;
     UniButton16: TUniButton;
+    UniButton17: TUniButton;
     procedure UniButton4Click(Sender: TObject);
     procedure UniButton2Click(Sender: TObject);
     procedure UniButton1Click(Sender: TObject);
@@ -45,6 +46,7 @@ type
     procedure UniButton14Click(Sender: TObject);
     procedure UniButton15Click(Sender: TObject);
     procedure UniButton16Click(Sender: TObject);
+    procedure UniButton17Click(Sender: TObject);
   private
     { Private declarations }
   public
@@ -60,7 +62,7 @@ implementation
 uses
   MainModule, uniGUIApplication,   Genel, ParametrelerU, KullaniciGrupU,
   KullanicilarU, CrmParamAktiviteTipU, CrmParamAktiviteDurumU, CrmParamTeklifDurumU,
-  CrmParamPotansiyelDurumU, CrmParamBaglantiDurumU, CrmParamRotaGpsU;
+  CrmParamPotansiyelDurumU, CrmParamBaglantiDurumU, CrmParamRotaGpsU, CrmButonOrnekU;
 
 //  EFaturaTanimU, SiparisBayiU, BayiTanimU, KurlarU;
 
@@ -132,6 +134,11 @@ end;
 procedure TfrmParametreMenu.UniButton15Click(Sender: TObject);
 begin
   xFormShow(TfrmCrmParamBaglantiDurum, 'CrmParamBaglantiDurum', 0, '');
+end;
+
+procedure TfrmParametreMenu.UniButton17Click(Sender: TObject);
+begin
+  xFormShow(TfrmCrmButonOrnek, 'CrmButonOrnek', 0, '');
 end;
 
 end.

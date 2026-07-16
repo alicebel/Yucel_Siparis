@@ -66,7 +66,7 @@ implementation
 
 uses
   System.DateUtils, System.IOUtils,
-  uniGUIApplication, MainModule, DMU, Main, Genel, TmpU, ServerModule;
+  uniGUIApplication, MainModule, DMU, Main, Genel, TmpU, ServerModule, CrmChartU;
 
 function frmCrmPersonelPerformansRapor: TfrmCrmPersonelPerformansRapor;
 begin
@@ -132,12 +132,14 @@ end;
 
 procedure TfrmCrmPersonelPerformansRapor.GorevChartGoster;
 var
-  Labels, Tamam, Acik, Geciken: string;
+  Labels, Tamam, Acik, Geciken, JsCacheUrl: string;
   Fn: string;
   Sl: TStringList;
   Html: string;
   Bm: TBookmark;
 begin
+  CrmChartJsCacheKopyala(UniServerModule.LocalCachePath);
+  JsCacheUrl := UniServerModule.LocalCacheURL + CrmChartJsCacheAdi;
   Labels := '';
   Tamam := '';
   Acik := '';
@@ -180,10 +182,12 @@ begin
 
   Html :=
     '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-    '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>' +
-    '<style>html,body{margin:0;padding:8px;background:#f7f8fa;font-family:Segoe UI,sans-serif}' +
-    'canvas{max-height:230px}</style></head><body>' +
-    '<canvas id="c"></canvas><script>' +
+    CrmChartJsLoaderScript(JsCacheUrl) +
+    '<style>html,body{margin:0;padding:8px;background:#f7f8fa;font-family:Segoe UI,sans-serif;height:100%;box-sizing:border-box}' +
+    'canvas{width:100%!important;height:220px!important}</style></head><body>' +
+    '<div id="wait">Yukleniyor...</div><canvas id="c"></canvas><script>' +
+    'function draw(){crmLoadChart(function(ok){var w=document.getElementById("wait");if(w)w.style.display="none";' +
+    'if(!ok){document.body.innerHTML=''<div style="padding:12px;color:#c62828">Chart.js yuklenemedi</div>'';return;}' +
     'new Chart(document.getElementById("c"),{type:"bar",data:{labels:[' + Labels + '],' +
     'datasets:[' +
     '{label:"Tamamlanan",data:[' + Tamam + '],backgroundColor:"#2e7d32"},' +
@@ -191,7 +195,8 @@ begin
     '{label:"Geciken",data:[' + Geciken + '],backgroundColor:"#c62828"}' +
     ']},options:{responsive:true,maintainAspectRatio:false,' +
     'scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}},' +
-    'plugins:{legend:{position:"bottom"}}}});' +
+    'plugins:{legend:{position:"bottom"}}}});});}' +
+    'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",draw);else draw();' +
     '</script></body></html>';
 
   Fn := Format('crm_perf_gorev_%s.html', [FormatDateTime('yyyymmddhhnnsszzz', Now)]);
@@ -207,13 +212,15 @@ end;
 
 procedure TfrmCrmPersonelPerformansRapor.TeklifChartGoster;
 var
-  Labels, Data, Colors: string;
+  Labels, Data, Colors, JsCacheUrl: string;
   Fn, Html, Durum: string;
   Sl: TStringList;
   Bm: TBookmark;
   I: Integer;
   Palette: array[0..4] of string;
 begin
+  CrmChartJsCacheKopyala(UniServerModule.LocalCachePath);
+  JsCacheUrl := UniServerModule.LocalCacheURL + CrmChartJsCacheAdi;
   Palette[0] := '#315b7d';
   Palette[1] := '#2e7d32';
   Palette[2] := '#f9a825';
@@ -260,13 +267,16 @@ begin
 
   Html :=
     '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-    '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>' +
-    '<style>html,body{margin:0;padding:8px;background:#f7f8fa;font-family:Segoe UI,sans-serif}' +
-    '.wrap{max-width:420px;margin:0 auto}canvas{max-height:230px}</style></head><body>' +
-    '<div class="wrap"><canvas id="c"></canvas></div><script>' +
+    CrmChartJsLoaderScript(JsCacheUrl) +
+    '<style>html,body{margin:0;padding:8px;background:#f7f8fa;font-family:Segoe UI,sans-serif;height:100%;box-sizing:border-box}' +
+    '.wrap{max-width:420px;margin:0 auto}canvas{width:100%!important;height:220px!important}</style></head><body>' +
+    '<div id="wait">Yukleniyor...</div><div class="wrap"><canvas id="c"></canvas></div><script>' +
+    'function draw(){crmLoadChart(function(ok){var w=document.getElementById("wait");if(w)w.style.display="none";' +
+    'if(!ok){document.body.innerHTML=''<div style="padding:12px;color:#c62828">Chart.js yuklenemedi</div>'';return;}' +
     'new Chart(document.getElementById("c"),{type:"doughnut",data:{labels:[' + Labels + '],' +
     'datasets:[{data:[' + Data + '],backgroundColor:[' + Colors + ']}]},' +
-    'options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}}}});' +
+    'options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom"}}}});});}' +
+    'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",draw);else draw();' +
     '</script></body></html>';
 
   Fn := Format('crm_perf_teklif_%s.html', [FormatDateTime('yyyymmddhhnnsszzz', Now)]);

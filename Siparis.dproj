@@ -317,6 +317,7 @@
         <DCCReference Include="CrmSchemaU.pas"/>
         <DCCReference Include="CrmMailU.pas"/>
         <DCCReference Include="CrmIptalCascadeU.pas"/>
+        <DCCReference Include="CrmIptalLogU.pas"/>
         <DCCReference Include="CrmIptalNedenU.pas">
             <Form>frmCrmIptalNeden</Form>
             <FormType>dfm</FormType>

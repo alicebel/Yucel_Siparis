@@ -349,6 +349,28 @@ object frmParametreMenu: TfrmParametreMenu
         LayoutConfig.Margin = '2 2 2 2'
         OnClick = UniButton16Click
       end
+      object UniButton17: TUniButton
+        Left = 16
+        Top = 567
+        Width = 193
+        Height = 30
+        Hint = ''
+        Caption = 'Buton Stili Ornegi'
+        ParentFont = False
+        Font.Charset = TURKISH_CHARSET
+        Font.Color = clWhite
+        Font.Height = -15
+        Font.Name = 'Segoe UI'
+        Font.Style = [fsItalic]
+        TabOrder = 15
+        ClientEvents.UniEvents.Strings = (
+          'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'    config.cl' +
+          's="btnAltMenu";'#13#10'}')
+        ScreenMask.Enabled = True
+        LayoutConfig.Width = '100%'
+        LayoutConfig.Margin = '2 2 2 2'
+        OnClick = UniButton17Click
+      end
     end
     object UniSimplePanel2: TUniSimplePanel
       Left = 296

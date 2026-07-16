@@ -238,7 +238,7 @@ implementation
 uses
   MainModule, uniGUIApplication, DMU, StokBulU, SiparisDMU, Main, Genel,
   NetsisEntegrasyon, DovizTLCevrimU, TmpU, StokCariDetayU,
-  SiparisSatirGuncelleU, SiparisListesiU, CrmIptalNedenU, CrmIptalCascadeU,
+  SiparisSatirGuncelleU, SiparisListesiU, CrmIptalNedenU, CrmIptalCascadeU, CrmIptalLogU,
   StrUtils;
 
 function frmSiparis: TfrmSiparis;
@@ -526,7 +526,8 @@ end;
 
 procedure TfrmSiparis.btnSilClick(Sender: TObject);
 var
-  NetsisNo: string;
+  NetsisNo, FisNo: string;
+  F: TfrmCrmIptalNeden;
 begin
   if frmSiparisDM.qFisBaslik.Active and not frmSiparisDM.qFisBaslik.IsEmpty then
     NetsisNo := Trim(frmSiparisDM.qFisBaslik.FieldByName('NetsisSiparisNo').AsString)
@@ -537,7 +538,53 @@ begin
     UniMainModule.saHata.Show('Netsis e gonderilen siparis silinemez veya guncellenemez.');
     Exit;
   end;
-  saSor.Show();
+  FisNo := '';
+  if frmSiparisDM.qFisBaslik.Active and not frmSiparisDM.qFisBaslik.IsEmpty then
+    FisNo := Trim(frmSiparisDM.qFisBaslik.FieldByName('FisNo').AsString);
+  if FisNo = '' then
+    FisNo := Trim(lblSiparisNo.Caption);
+  if FisNo = '' then
+  begin
+    UniMainModule.saHata.Show('Kayit henuz kaydedilmemis. Silme yapilamaz.');
+    Exit;
+  end;
+  if frmSiparisDM.qFisBaslik.State in [dsEdit, dsInsert] then
+    frmSiparisDM.qFisBaslik.Cancel;
+  if frmSiparisDM.qFisDetay.Active and (frmSiparisDM.qFisDetay.State in [dsEdit, dsInsert]) then
+    frmSiparisDM.qFisDetay.Cancel;
+
+  F := frmCrmIptalNeden;
+  F.Caption := 'Teklif / siparis sil';
+  F.lblBaslik.Caption := 'Kayit silinecek. Iptal nedenini yaziniz (' + FisNo + '):';
+  F.mmNeden.Text := '';
+  F.ShowModal(
+    procedure(Sender: TComponent; AResult: Integer)
+    var
+      Neden: string;
+    begin
+      if AResult <> mrOk then
+        Exit;
+      Neden := Trim(F.Neden);
+      if Neden = '' then
+        Neden := Trim(F.mmNeden.Text);
+      if Neden = '' then
+      begin
+        UniMainModule.saHata.Show('Iptal nedeni zorunludur.');
+        Exit;
+      end;
+      try
+        CrmSiparisBaslikSil(frmDM.conAsya, FisNo, Neden, Tmp.xKullaniciID);
+        if frmSiparisDM.qFisDetay.Active then
+          frmSiparisDM.qFisDetay.Close;
+        if frmSiparisDM.qFisBaslik.Active then
+          frmSiparisDM.qFisBaslik.Close;
+        UniMainModule.saKaydet.Show('Teklif/siparis silindi: ' + FisNo);
+        MainForm.NavPage.ActivePage.Close;
+      except
+        on E: Exception do
+          UniMainModule.saHata.Show('Silme hatasi: ' + E.Message);
+      end;
+    end);
 end;
 
 procedure TfrmSiparis.btnStokCariDetayClick(Sender: TObject);
@@ -884,34 +931,8 @@ begin
 end;
 
 procedure TfrmSiparis.saSorConfirm(Sender: TObject);
-var
-  FisNo, NetsisNo: string;
-  q: TUniQuery;
 begin
-  FisNo := Trim(frmSiparisDM.qFisBaslik.FieldByName('FisNo').AsString);
-  if FisNo = '' then
-    FisNo := Trim(edFisNo.Text);
-  NetsisNo := '';
-  if frmSiparisDM.qFisBaslik.Active and not frmSiparisDM.qFisBaslik.IsEmpty then
-    NetsisNo := Trim(frmSiparisDM.qFisBaslik.FieldByName('NetsisSiparisNo').AsString);
-  if NetsisNo <> '' then
-  begin
-    UniMainModule.saHata.Show('Netsis e gonderilen siparis silinemez.');
-    Exit;
-  end;
-  q := TUniQuery.Create(Self);
-  try
-    q.Connection := frmDM.conAsya;
-    q.SQL.Text := 'DELETE FROM SIPARIS_DETAY WHERE FISNO = :FIS';
-    q.ParamByName('FIS').AsString := FisNo;
-    q.ExecSQL;
-    q.SQL.Text := 'DELETE FROM SIPARIS_BASLIK WHERE FISNO = :FIS';
-    q.ParamByName('FIS').AsString := FisNo;
-    q.ExecSQL;
-  finally
-    q.Free;
-  end;
-  saSilOk.Show;
+  { Silme akisi btnSilClick + IptalNedenSilOnaylandi uzerinden yapilir. }
 end;
 
 procedure TfrmSiparis.btnKapatClick(Sender: TObject);
@@ -1705,7 +1726,10 @@ begin
     q.ExecSQL;
 
     if FAcikKapaliKapat and (Trim(IptalNeden) <> '') then
+    begin
+      CrmIptalLogEkle(q, IfThen(SiparisMi, 'SIPARIS', 'TEKLIF'), 0, FisNo, Trim(IptalNeden), Tmp.xKullaniciID);
       CrmFisNoBagliKayitlariIptal(q, FisNo, Trim(IptalNeden), Tmp.xKullaniciID, SiparisMi);
+    end;
   finally
     q.Free;
   end;

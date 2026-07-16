@@ -83,7 +83,9 @@ uses
   CrmRotaKmRaporU in 'CrmRotaKmRaporU.pas' {frmCrmRotaKmRapor: TUniForm},
   CrmPersonelPerformansRaporU in 'CrmPersonelPerformansRaporU.pas' {frmCrmPersonelPerformansRapor: TUniForm},
   CrmGunlukIstatistikU in 'CrmGunlukIstatistikU.pas',
+  CrmChartU in 'CrmChartU.pas',
   CrmGunlukOzetU in 'CrmGunlukOzetU.pas' {frmCrmGunlukOzet: TUniForm},
+  CrmButonOrnekU in 'CrmButonOrnekU.pas' {frmCrmButonOrnek: TUniForm},
   CrmPotSecU in 'CrmPotSecU.pas' {frmCrmPotSec: TUniForm};
 
 {$R *.res}
