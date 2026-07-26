@@ -671,12 +671,31 @@ end;
 procedure TfrmCrmAktivite.EnsureEkUpload;
 begin
   if Assigned(fuEk) then
+  begin
+    fuEk.Title := 'Dosya Ekle';
+    fuEk.Width := 420;
+    fuEk.ButtonOnly := True;
+    fuEk.Messages.Upload := 'Ba'#351'lat';
+    fuEk.Messages.Cancel := #304'ptal';
+    fuEk.Messages.BrowseText := 'G'#246'zat...';
+    fuEk.Messages.Uploading := 'Y'#252'kleniyor...';
+    fuEk.Messages.PleaseWait := 'L'#252'tfen bekleyin';
+    fuEk.Messages.NoFileError := 'L'#252'tfen bir dosya se'#231'in';
     Exit;
+  end;
   { TUniFileUpload gorsel olmayan bir bilesendir; tetikleyici buton btnEkEkle'dir. }
   fuEk := TUniFileUpload.Create(Self);
   fuEk.Name := 'fuEk';
   fuEk.Title := 'Dosya Ekle';
   fuEk.MaxAllowedSize := 52428800;
+  fuEk.Width := 420;
+  fuEk.ButtonOnly := True;
+  fuEk.Messages.Upload := 'Ba'#351'lat';
+  fuEk.Messages.Cancel := #304'ptal';
+  fuEk.Messages.BrowseText := 'G'#246'zat...';
+  fuEk.Messages.Uploading := 'Y'#252'kleniyor...';
+  fuEk.Messages.PleaseWait := 'L'#252'tfen bekleyin';
+  fuEk.Messages.NoFileError := 'L'#252'tfen bir dosya se'#231'in';
   fuEk.OnCompleted := fuEkCompleted;
 end;
 

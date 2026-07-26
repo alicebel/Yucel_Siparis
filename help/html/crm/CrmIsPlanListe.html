@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>CRM - İş/Görev Planları</title>
+<link rel="stylesheet" href="help.css"/>
+</head>
+<body>
+<h1>CRM - İş/Görev Planları</h1>
+<p>**FormName:** `CrmIsPlanListe`</p>
+<p>**Son güncelleme:** 26.07.2026</p>
+<h2>Bu ekran ne işe yarar?</h2>
+<p>Oluşturulmuş iş/görev (telefon araması) planlarını listeler; plan detayına geçiş sağlar.</p>
+<h2>Ne zaman kullanılır?</h2>
+<ul>
+<li>Geçmiş veya aktif iş planlarını görmek</li>
+<li>Onay bekleyen planları görmek (**Admin** açılışta varsayılan filtre: `ONAY_BEKLIYOR`)</li>
+<li>Yeni plan açmak veya mevcut kartı düzenlemek</li>
+</ul>
+<h2>Filtreler</h2>
+<table>
+<thead><tr>
+<th>Alan</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>Başlık filtre</td>
+<td>Başlıkta arama</td>
+</tr>
+<tr>
+<td>Durum</td>
+<td>`(Tümü)`, `TASLAK`, `ONAY_BEKLIYOR`, `ONAYLI`, `IPTAL`</td>
+</tr>
+</tbody></table>
+
+<p>**Satış kullanıcısı:** Yalnızca **atanan** veya **oluşturan** olduğu planları görür.</p>
+<h2>Butonlar</h2>
+<table>
+<thead><tr>
+<th>Buton</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>Listele</td>
+<td>Filtreye göre yeniler</td>
+</tr>
+<tr>
+<td>Yeni iş planı</td>
+<td>Boş `CrmIsPlan` açar</td>
+</tr>
+<tr>
+<td>Kaydı aç</td>
+<td>Seçili planı açar (çift tık aynı)</td>
+</tr>
+<tr>
+<td>Sil</td>
+<td>Bağlı görevleri iptal eder, planı siler</td>
+</tr>
+<tr>
+<td>Kapat</td>
+<td>Ekranı kapatır</td>
+</tr>
+</tbody></table>
+
+<h2>Grid kolonları</h2>
+<table>
+<thead><tr>
+<th>Sütun</th>
+<th>Açıklama</th>
+</tr></thead><tbody>
+<tr>
+<td>Başlık</td>
+<td>Plan adı</td>
+</tr>
+<tr>
+<td>Durum</td>
+<td>`TASLAK` / `ONAY_BEKLIYOR` / `ONAYLI` / `IPTAL`</td>
+</tr>
+<tr>
+<td>Plan tarihi</td>
+<td>Aramaların başlangıç günü</td>
+</tr>
+<tr>
+<td>Atanan</td>
+<td>Görevlerin atandığı personel</td>
+</tr>
+<tr>
+<td>Müşteri / Görev</td>
+<td>Plandaki müşteri sayısı ve üretilmiş görev sayısı</td>
+</tr>
+<tr>
+<td>Süre (dk)</td>
+<td>Arama başına planlanan süre</td>
+</tr>
+</tbody></table>
+
+<h2>İlgili ekranlar</h2>
+<ul>
+<li>`CrmIsPlan` - plan kartı</li>
+</ul>
+</body>
+</html>

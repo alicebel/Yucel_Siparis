@@ -9,7 +9,7 @@ uses
   DBAccess, Uni;
 
 const
-  CRM_SCHEMA_TARGET_VERSION = 43;
+  CRM_SCHEMA_TARGET_VERSION = 45;
 
 procedure CrmEnsureDatabase(AConn: TUniConnection);
 
@@ -2092,6 +2092,121 @@ begin
     'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (43, ''Kullanici.UST_YONETICI_ID hiyerarşi'')');
 end;
 
+procedure CrmSchemaApplyMigration44(AConn: TUniConnection);
+begin
+  { Is/Gorev planlama (haritasiz rota benzeri): telefon aramasi gorev plani }
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_IS_PLAN'',''U'') IS NULL THEN 0 ELSE 1 END') = 0 then
+    CrmExec(AConn,
+      'CREATE TABLE dbo.CRM_IS_PLAN (' +
+      'IS_PLAN_ID BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CRM_IS_PLAN PRIMARY KEY, ' +
+      'BASLIK NVARCHAR(150) NOT NULL, ' +
+      'PLAN_TARIHI DATE NOT NULL, ' +
+      'DURUM VARCHAR(20) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL CONSTRAINT DF_CRM_ISP_DURUM DEFAULT (''TASLAK''), ' +
+      'ATANAN_KULLANICI_ID INT NULL, ' +
+      'SORU_SET_ID BIGINT NULL, ' +
+      'ARAMA_SURE_DK INT NOT NULL CONSTRAINT DF_CRM_ISP_SURE DEFAULT (15), ' +
+      'MESAI_BAS VARCHAR(5) NULL, ' +
+      'MESAI_BIT VARCHAR(5) NULL, ' +
+      'MOLA_BAS VARCHAR(5) NULL, ' +
+      'MOLA_BIT VARCHAR(5) NULL, ' +
+      'ACIKLAMA NVARCHAR(500) NULL, ' +
+      'OLUSTURAN_KULLANICI_ID INT NULL, ' +
+      'OLUSTURMA_UTC DATETIME2(3) NOT NULL CONSTRAINT DF_CRM_ISP_OLUS DEFAULT (SYSUTCDATETIME()), ' +
+      'GUNCELLEME_UTC DATETIME2(3) NULL, ' +
+      'ONAY_TALEP_UTC DATETIME2(3) NULL, ' +
+      'ONAY_UTC DATETIME2(3) NULL, ' +
+      'ONAYLAYAN_KULLANICI_ID INT NULL, ' +
+      'CONSTRAINT CK_CRM_ISP_DURUM CHECK (DURUM IN (''TASLAK'', ''ONAY_BEKLIYOR'', ''ONAYLI'', ''IPTAL'')), ' +
+      'CONSTRAINT FK_CRM_ISP_SORUSET FOREIGN KEY (SORU_SET_ID) REFERENCES dbo.CRM_SORU_SETI (SET_ID))');
+
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_IS_PLAN_DETAY'',''U'') IS NULL THEN 0 ELSE 1 END') = 0 then
+    CrmExec(AConn,
+      'CREATE TABLE dbo.CRM_IS_PLAN_DETAY (' +
+      'DETAY_ID BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CRM_IS_PLAN_DETAY PRIMARY KEY, ' +
+      'IS_PLAN_ID BIGINT NOT NULL, ' +
+      'SIRA INT NOT NULL CONSTRAINT DF_CRM_ISPD_SIRA DEFAULT (0), ' +
+      'KAYNAK_TIP CHAR(1) COLLATE SQL_Latin1_General_CP1_CI_AS NOT NULL, ' +
+      'NETSIS_CARI_KOD VARCHAR(50) COLLATE SQL_Latin1_General_CP1_CI_AS NULL, ' +
+      'POTANSIYEL_ID BIGINT NULL, ' +
+      'UNVAN NVARCHAR(200) NULL, ' +
+      'TELEFON NVARCHAR(50) NULL, ' +
+      'PLAN_BAS DATETIME2(3) NULL, ' +
+      'PLAN_BIT DATETIME2(3) NULL, ' +
+      'AKTIVITE_ID BIGINT NULL, ' +
+      'GOREV_ID BIGINT NULL, ' +
+      'HATA NVARCHAR(500) NULL, ' +
+      'CONSTRAINT FK_CRM_ISPD_PLAN FOREIGN KEY (IS_PLAN_ID) REFERENCES dbo.CRM_IS_PLAN (IS_PLAN_ID) ON DELETE CASCADE, ' +
+      'CONSTRAINT FK_CRM_ISPD_POT FOREIGN KEY (POTANSIYEL_ID) REFERENCES dbo.CRM_POTANSIYEL_MUSTERI (POTANSIYEL_ID), ' +
+      'CONSTRAINT CK_CRM_ISPD_KAYNAK CHECK ( ' +
+      '(KAYNAK_TIP = ''C'' AND NETSIS_CARI_KOD IS NOT NULL AND POTANSIYEL_ID IS NULL) OR ' +
+      '(KAYNAK_TIP = ''P'' AND POTANSIYEL_ID IS NOT NULL AND NETSIS_CARI_KOD IS NULL) ) )');
+
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE name = ''IX_CRM_ISPD_PLAN'' AND object_id = OBJECT_ID(''dbo.CRM_IS_PLAN_DETAY'')) THEN 1 ELSE 0 END') = 0 then
+    CrmExec(AConn,
+      'CREATE INDEX IX_CRM_ISPD_PLAN ON dbo.CRM_IS_PLAN_DETAY (IS_PLAN_ID, SIRA)');
+
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_AKTIVITE'', ''IS_PLAN_ID'') IS NULL THEN 0 ELSE 1 END') = 0 then
+    CrmExec(AConn, 'ALTER TABLE dbo.CRM_AKTIVITE ADD IS_PLAN_ID BIGINT NULL');
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_AKTIVITE'', ''IS_PLAN_DETAY_ID'') IS NULL THEN 0 ELSE 1 END') = 0 then
+    CrmExec(AConn, 'ALTER TABLE dbo.CRM_AKTIVITE ADD IS_PLAN_DETAY_ID BIGINT NULL');
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE name = ''IX_CRM_AKT_ISPLAN'' AND object_id = OBJECT_ID(''dbo.CRM_AKTIVITE'')) THEN 1 ELSE 0 END') = 0 then
+    CrmExec(AConn,
+      'CREATE INDEX IX_CRM_AKT_ISPLAN ON dbo.CRM_AKTIVITE (IS_PLAN_ID) WHERE IS_PLAN_ID IS NOT NULL');
+
+  if CrmScalarInt(AConn,
+    'SELECT COUNT(*) FROM sys.tables WHERE name = ''FormName'' AND schema_id = SCHEMA_ID(''dbo'')') > 0 then
+    CrmExec(AConn,
+      'INSERT INTO dbo.FormName (FormName, FormCaption) SELECT v.FN, v.FC FROM (VALUES ' +
+      '(''CrmIsPlan'', ''CRM - Is/Gorev Plani''), ' +
+      '(''CrmIsPlanListe'', ''CRM - Is Plani Listesi'')) AS v(FN, FC) ' +
+      'WHERE NOT EXISTS (SELECT 1 FROM dbo.FormName f WHERE f.FormName = v.FN)');
+
+  if (CrmScalarInt(AConn,
+    'SELECT COUNT(*) FROM sys.tables WHERE name = ''YETKI'' AND schema_id = SCHEMA_ID(''dbo'')') > 0) and
+     (CrmScalarInt(AConn,
+    'SELECT COUNT(*) FROM sys.tables WHERE name = ''KULLANICIGRUP'' AND schema_id = SCHEMA_ID(''dbo'')') > 0) then
+  begin
+    CrmExec(AConn,
+      'INSERT INTO dbo.YETKI (KullaniciGrupID, FormName, Gor, Sil, Degistir, Kaydet) ' +
+      'SELECT g.KullaniciGrupID, ''CrmIsPlan'', 1, 1, 1, 1 FROM dbo.KULLANICIGRUP g ' +
+      'WHERE NOT EXISTS (SELECT 1 FROM dbo.YETKI y WHERE y.KullaniciGrupID = g.KullaniciGrupID AND y.FormName = ''CrmIsPlan'')');
+    CrmExec(AConn,
+      'INSERT INTO dbo.YETKI (KullaniciGrupID, FormName, Gor, Sil, Degistir, Kaydet) ' +
+      'SELECT g.KullaniciGrupID, ''CrmIsPlanListe'', 1, 1, 1, 1 FROM dbo.KULLANICIGRUP g ' +
+      'WHERE NOT EXISTS (SELECT 1 FROM dbo.YETKI y WHERE y.KullaniciGrupID = g.KullaniciGrupID AND y.FormName = ''CrmIsPlanListe'')');
+  end;
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 44) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (44, ''Is/Gorev planlama (CRM_IS_PLAN, CRM_IS_PLAN_DETAY, aktivite is plani ref)'')');
+end;
+
+procedure CrmSchemaApplyMigration45(AConn: TUniConnection);
+begin
+  { Is/Gorev planinda uretilecek gorevin aktivite tipi secilebilsin.
+    Gorev kaydi task semantigi icin CRM_AKTIVITE.TIP = 'TASK' kalir; secilen tip
+    plan basliginda saklanir, konu etiketi ve soru seti filtresi icin kullanilir. }
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_IS_PLAN'', ''AKTIVITE_TIP_ID'') IS NULL THEN 0 ELSE 1 END') = 0 then
+    CrmExec(AConn, 'ALTER TABLE dbo.CRM_IS_PLAN ADD AKTIVITE_TIP_ID BIGINT NULL');
+
+  if CrmScalarInt(AConn,
+    'SELECT COUNT(*) FROM sys.foreign_keys WHERE name = ''FK_CRM_ISP_AKTTIP'' AND parent_object_id = OBJECT_ID(''dbo.CRM_IS_PLAN'')') = 0 then
+    CrmExec(AConn,
+      'ALTER TABLE dbo.CRM_IS_PLAN ADD CONSTRAINT FK_CRM_ISP_AKTTIP FOREIGN KEY (AKTIVITE_TIP_ID) ' +
+      'REFERENCES dbo.CRM_AKTIVITE_TIP (TIP_ID)');
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 45) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (45, ''Is plani: secilebilir aktivite tipi (CRM_IS_PLAN.AKTIVITE_TIP_ID)'')');
+end;
+
 procedure CrmSchemaApplyMigration(const AConn: TUniConnection; AVersion: Integer);
 begin
   case AVersion of
@@ -2138,6 +2253,8 @@ begin
     41: CrmSchemaApplyMigration41(AConn);
     42: CrmSchemaApplyMigration42(AConn);
     43: CrmSchemaApplyMigration43(AConn);
+    44: CrmSchemaApplyMigration44(AConn);
+    45: CrmSchemaApplyMigration45(AConn);
   else
     raise Exception.CreateFmt('CRM sema: bilinmeyen migrasyon surumu %d', [AVersion]);
   end;

@@ -2772,6 +2772,14 @@ begin
   end;
   ZamanPlaniPersist;
   GridYenile;
+  { Tekil mail yerine atanan kullanici basina tek ozet mail (kara liste/blok riskine karsi) }
+  if Result > 0 then
+    try
+      CrmTopluGorevAtamaOzetMailGonder(frmDM.conAsya, Tmp.xSubeKodu, 'ROTA', FRotaId, Tmp.xKullaniciID);
+    except
+      on E: Exception do
+        UniMainModule.saHata.Show('Atama ozet maili gonderilemedi: ' + E.Message);
+    end;
   if AShowMesaj then
     UniMainModule.saKaydet.Show(Format('%d durak i'#231'in g'#246'rev olu'#351'turuldu veya g'#252'ncellendi.', [Result]));
 end;

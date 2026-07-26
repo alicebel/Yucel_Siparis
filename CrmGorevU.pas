@@ -108,6 +108,7 @@ type
   private
     FAktiviteId: Int64;
     FRotaId: Int64;
+    FIsPlanId: Int64;
     FSoruSetId: Int64;
     FBaslangicTeklifId: Int64;
     FPendingDurumId: Int64;
@@ -164,7 +165,7 @@ implementation
 uses
   System.DateUtils,
   uniGUIApplication, MainModule, DMU, TmpU, CrmCariSecU, CrmSiparisSecU, CrmBaglantiDurumU,
-  CrmAktiviteLogU, CrmPotSecU, CrmRotaGorevU, CrmMailU, ServerModule, Main;
+  CrmAktiviteLogU, CrmPotSecU, CrmRotaGorevU, CrmIsPlanGorevU, CrmMailU, ServerModule, Main;
 
 procedure TfrmCrmGorev.btnCariBulClick(Sender: TObject);
 var
@@ -468,6 +469,7 @@ procedure TfrmCrmGorev.YeniGorevState;
 begin
   FAktiviteId := 0;
   FRotaId := 0;
+  FIsPlanId := 0;
   FSoruSetId := 0;
   FBaslangicTeklifId := 0;
   FBitisTarihiAktif := False;
@@ -514,7 +516,7 @@ begin
   qLoad.Close;
   qLoad.SQL.Text :=
     'SELECT A.KONU, A.ACIKLAMA, A.CARI_KOD, A.POTANSIYEL_ID, A.AKTIVITE_TARIHI, A.AKTIVITE_DURUM_ID, ' +
-    'A.TEKLIF_ID, A.SIPARIS_NO, A.ROTA_ID, C.CARI_ISIM, P.FIRMA_UNVAN AS POT_UNVAN, ' +
+    'A.TEKLIF_ID, A.SIPARIS_NO, A.ROTA_ID, A.IS_PLAN_ID, C.CARI_ISIM, P.FIRMA_UNVAN AS POT_UNVAN, ' +
     'G.BITIS_TARIHI, G.ONCELIK, G.TAMAMLANDI, G.ATANAN_KULLANICI_ID ' +
     'FROM dbo.CRM_AKTIVITE A ' +
     'INNER JOIN dbo.CRM_GOREV G ON G.AKTIVITE_ID = A.AKTIVITE_ID ' +
@@ -624,8 +626,14 @@ begin
     FRotaId := qLoad.FieldByName('ROTA_ID').AsLargeInt
   else
     FRotaId := 0;
+  if (qLoad.FindField('IS_PLAN_ID') <> nil) and not qLoad.FieldByName('IS_PLAN_ID').IsNull then
+    FIsPlanId := qLoad.FieldByName('IS_PLAN_ID').AsLargeInt
+  else
+    FIsPlanId := 0;
   if FRotaId > 0 then
     FSoruSetId := CrmRotaGorevSoruSetIdOku(frmDM.conAsya, FRotaId, Tmp.xSubeKodu)
+  else if FIsPlanId > 0 then
+    FSoruSetId := CrmIsPlanSoruSetIdOku(frmDM.conAsya, FIsPlanId)
   else
     FSoruSetId := 0;
   qLoad.Close;
@@ -689,11 +697,30 @@ end;
 procedure TfrmCrmGorev.EnsureEkUpload;
 begin
   if Assigned(fuEk) then
+  begin
+    fuEk.Title := 'Dosya Ekle';
+    fuEk.Width := 420;
+    fuEk.ButtonOnly := True;
+    fuEk.Messages.Upload := 'Ba'#351'lat';
+    fuEk.Messages.Cancel := #304'ptal';
+    fuEk.Messages.BrowseText := 'G'#246'zat...';
+    fuEk.Messages.Uploading := 'Y'#252'kleniyor...';
+    fuEk.Messages.PleaseWait := 'L'#252'tfen bekleyin';
+    fuEk.Messages.NoFileError := 'L'#252'tfen bir dosya se'#231'in';
     Exit;
+  end;
   fuEk := TUniFileUpload.Create(Self);
   fuEk.Name := 'fuEk';
   fuEk.Title := 'Dosya Ekle';
   fuEk.MaxAllowedSize := 52428800;
+  fuEk.Width := 420;
+  fuEk.ButtonOnly := True;
+  fuEk.Messages.Upload := 'Ba'#351'lat';
+  fuEk.Messages.Cancel := #304'ptal';
+  fuEk.Messages.BrowseText := 'G'#246'zat...';
+  fuEk.Messages.Uploading := 'Y'#252'kleniyor...';
+  fuEk.Messages.PleaseWait := 'L'#252'tfen bekleyin';
+  fuEk.Messages.NoFileError := 'L'#252'tfen bir dosya se'#231'in';
   fuEk.OnCompleted := fuEkCompleted;
 end;
 

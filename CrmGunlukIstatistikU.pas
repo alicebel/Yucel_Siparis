@@ -38,11 +38,23 @@ type
 
   TCrmGunlukPersonelArr = array of TCrmGunlukPersonel;
 
+  { Musteri istegi: gunluk raporda satir bazli islem listesi
+    (NO / PLASIYER / FIRMA ADI / KONU / YAPILAN ISLEM-ALINAN AKSIYON) }
+  TCrmGunlukIslem = record
+    Plasiyer: string;
+    Firma: string;
+    Konu: string;
+    Islem: string;
+  end;
+
+  TCrmGunlukIslemArr = array of TCrmGunlukIslem;
+
   TCrmGunlukOzet = record
     Bas: TDateTime;
     Bit: TDateTime;
     Kpi: TCrmGunlukKpi;
     Personel: TCrmGunlukPersonelArr;
+    Islemler: TCrmGunlukIslemArr;
   end;
 
 procedure CrmGunlukOzetYukle(AConn: TUniConnection; ABas, ABit: TDateTime;
@@ -218,6 +230,56 @@ begin
       Q.Next;
     end;
     Q.Close;
+
+    { Satir bazli islem listesi: o gun kapanan aktiviteler + tamamlanan gorevler }
+    Q.SQL.Text :=
+      'SELECT PLASIYER, FIRMA, KONU, ISLEM FROM ( ' +
+      'SELECT ISNULL(K.KullaniciAd, '''') AS PLASIYER, ' +
+      'LTRIM(RTRIM(COALESCE(NULLIF(C.CARI_ISIM, ''''), NULLIF(P.FIRMA_UNVAN, ''''), A.CARI_KOD, ''''))) AS FIRMA, ' +
+      'ISNULL(TK.ACIKLAMA, A.TIP) AS KONU, ' +
+      'LEFT(ISNULL(NULLIF(LTRIM(RTRIM(A.ACIKLAMA)), ''''), A.KONU), 300) AS ISLEM, ' +
+      'ISNULL(A.GUNCELLEME_UTC, A.OLUSTURMA_UTC) AS SIRA_TARIH ' +
+      'FROM dbo.CRM_AKTIVITE A WITH(NOLOCK) ' +
+      'LEFT JOIN dbo.CRM_AKTIVITE_TIP TK ON TK.TIP_ID = A.AKTIVITE_TIP_ID ' +
+      'LEFT JOIN dbo.CRM_AKTIVITE_DURUM D ON D.DURUM_ID = A.AKTIVITE_DURUM_ID ' +
+      'LEFT JOIN YUCEL..HV_CARI_LISTESI C WITH(NOLOCK) ON C.CARI_KOD = A.CARI_KOD ' +
+      'LEFT JOIN dbo.CRM_POTANSIYEL_MUSTERI P ON P.POTANSIYEL_ID = A.POTANSIYEL_ID ' +
+      'LEFT JOIN dbo.Kullanici K ON K.KullaniciID = A.OLUSTURAN_KULLANICI_ID ' +
+      'WHERE ISNULL(TK.KOD, A.TIP) <> ''TASK'' AND ISNULL(D.KAPANIS_MI, 0) = 1 ' +
+      'AND ISNULL(A.GUNCELLEME_UTC, A.OLUSTURMA_UTC) >= :BAS ' +
+      'AND ISNULL(A.GUNCELLEME_UTC, A.OLUSTURMA_UTC) < :BIT ' +
+      'UNION ALL ' +
+      'SELECT ISNULL(K.KullaniciAd, '''') AS PLASIYER, ' +
+      'LTRIM(RTRIM(COALESCE(NULLIF(C.CARI_ISIM, ''''), NULLIF(P.FIRMA_UNVAN, ''''), A.CARI_KOD, ''''))) AS FIRMA, ' +
+      'ISNULL(TK.ACIKLAMA, ''Gorev'') AS KONU, ' +
+      'LEFT(ISNULL(NULLIF(LTRIM(RTRIM(A.ACIKLAMA)), ''''), A.KONU), 300) AS ISLEM, ' +
+      'ISNULL(G.TAMAMLANMA_UTC, ISNULL(A.GUNCELLEME_UTC, A.OLUSTURMA_UTC)) AS SIRA_TARIH ' +
+      'FROM dbo.CRM_GOREV G WITH(NOLOCK) ' +
+      'INNER JOIN dbo.CRM_AKTIVITE A ON A.AKTIVITE_ID = G.AKTIVITE_ID ' +
+      'LEFT JOIN dbo.CRM_AKTIVITE_TIP TK ON TK.TIP_ID = A.AKTIVITE_TIP_ID ' +
+      'LEFT JOIN dbo.CRM_AKTIVITE_DURUM D ON D.DURUM_ID = A.AKTIVITE_DURUM_ID ' +
+      'LEFT JOIN YUCEL..HV_CARI_LISTESI C WITH(NOLOCK) ON C.CARI_KOD = A.CARI_KOD ' +
+      'LEFT JOIN dbo.CRM_POTANSIYEL_MUSTERI P ON P.POTANSIYEL_ID = A.POTANSIYEL_ID ' +
+      'LEFT JOIN dbo.Kullanici K ON K.KullaniciID = G.ATANAN_KULLANICI_ID ' +
+      'WHERE (G.TAMAMLANDI = 1 OR ISNULL(D.KAPANIS_MI, 0) = 1) ' +
+      'AND ISNULL(G.TAMAMLANMA_UTC, ISNULL(A.GUNCELLEME_UTC, A.OLUSTURMA_UTC)) >= :BAS ' +
+      'AND ISNULL(G.TAMAMLANMA_UTC, ISNULL(A.GUNCELLEME_UTC, A.OLUSTURMA_UTC)) < :BIT ' +
+      ') X ORDER BY PLASIYER, SIRA_TARIH';
+    Q.ParamByName('BAS').AsDateTime := Bas;
+    Q.ParamByName('BIT').AsDateTime := Bit;
+    Q.Open;
+    N := 0;
+    while not Q.Eof do
+    begin
+      SetLength(AOzet.Islemler, N + 1);
+      AOzet.Islemler[N].Plasiyer := Q.FieldByName('PLASIYER').AsString;
+      AOzet.Islemler[N].Firma := Q.FieldByName('FIRMA').AsString;
+      AOzet.Islemler[N].Konu := Q.FieldByName('KONU').AsString;
+      AOzet.Islemler[N].Islem := Q.FieldByName('ISLEM').AsString;
+      Inc(N);
+      Q.Next;
+    end;
+    Q.Close;
   finally
     Q.Free;
   end;
@@ -248,6 +310,14 @@ begin
     SL.Add(Format('Teklif -> Netsis sipari'#351': %d', [AOzet.Kpi.SipariseDonusen]));
     SL.Add(Format('Rota ziyaret tamam: %d / %d (%.1f%%)',
       [AOzet.Kpi.RotaZiyaretTamam, AOzet.Kpi.RotaZiyaretToplam, AOzet.Kpi.RotaZiyaretPct]));
+    SL.Add('');
+    SL.Add('=== Yapilan islemler ===');
+    for I := 0 to High(AOzet.Islemler) do
+      SL.Add(Format('%d | %s | %s | %s | %s',
+        [I + 1, AOzet.Islemler[I].Plasiyer, AOzet.Islemler[I].Firma,
+         AOzet.Islemler[I].Konu, AOzet.Islemler[I].Islem]));
+    if Length(AOzet.Islemler) = 0 then
+      SL.Add('(Bu donemde kapanan islem yok)');
     SL.Add('');
     SL.Add('=== Plasiyer bazinda ===');
     for I := 0 to High(AOzet.Personel) do
@@ -315,6 +385,18 @@ begin
     SL.Add(Format('<tr><td>Teklif &rarr; Netsis sipari'#351'</td><td align="right">%d</td></tr>', [AOzet.Kpi.SipariseDonusen]));
     SL.Add(Format('<tr><td>Rota ziyaret</td><td align="right">%d / %d (%.1f%%)</td></tr>',
       [AOzet.Kpi.RotaZiyaretTamam, AOzet.Kpi.RotaZiyaretToplam, AOzet.Kpi.RotaZiyaretPct]));
+    SL.Add('</table>');
+    SL.Add('<h3 style="color:#315b7d">Yap'#305'lan i'#351'lemler</h3>');
+    SL.Add('<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;width:100%;font-size:13px">');
+    SL.Add('<tr style="background:#eee"><th>NO</th><th>PLAS'#304'YER</th><th>F'#304'RMA ADI</th><th>KONU</th>' +
+      '<th>YAPILAN '#304#350'LEM / ALINAN AKS'#304'YON</th></tr>');
+    for I := 0 to High(AOzet.Islemler) do
+      SL.Add(Format(
+        '<tr><td align="center">%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+        [I + 1, HtmlEsc(AOzet.Islemler[I].Plasiyer), HtmlEsc(AOzet.Islemler[I].Firma),
+         HtmlEsc(AOzet.Islemler[I].Konu), HtmlEsc(AOzet.Islemler[I].Islem)]));
+    if Length(AOzet.Islemler) = 0 then
+      SL.Add('<tr><td colspan="5">(Bu d'#246'nemde kapanan i'#351'lem yok)</td></tr>');
     SL.Add('</table>');
     SL.Add('<h3 style="color:#315b7d">Plasiyer bazinda</h3>');
     SL.Add('<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;width:100%;font-size:13px">');

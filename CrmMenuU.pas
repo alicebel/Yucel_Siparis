@@ -23,6 +23,8 @@ type
     btnYeniTeklif: TUniButton;
     btnYeniPotansiyel: TUniButton;
     btnYeniRotaPlan: TUniButton;
+    btnYeniIsPlan: TUniButton;
+    btnIsPlanListe: TUniButton;
     btnTeklifListesi: TUniButton;
     btnPotansiyelListesi: TUniButton;
     btnTanimliRota: TUniButton;
@@ -46,6 +48,8 @@ type
     procedure btnPotansiyelListesiClick(Sender: TObject);
     procedure btnTanimliRotaClick(Sender: TObject);
     procedure btnYeniRotaPlanClick(Sender: TObject);
+    procedure btnYeniIsPlanClick(Sender: TObject);
+    procedure btnIsPlanListeClick(Sender: TObject);
     procedure btnCariOzetClick(Sender: TObject);
     procedure btnCariGpsListeClick(Sender: TObject);
     procedure btnSoruSetiClick(Sender: TObject);
@@ -69,7 +73,7 @@ implementation
 uses
   MainModule, uniGUIApplication, Genel, CrmAktiviteU, CrmGorevU,
   CrmAktiviteListeU, CrmGorevListeU, CrmTeklifU, CrmTeklifListeU, CrmCariOzetU,
-  CrmPotansiyelU, CrmPotansiyelListeU, CrmRotaListeU, CrmRotaU, CrmCariGpsListeU,
+  CrmPotansiyelU, CrmPotansiyelListeU, CrmRotaListeU, CrmRotaU, CrmIsPlanU, CrmIsPlanListeU, CrmCariGpsListeU,
   CrmSoruSetiU, CrmKontrolRaporU, CrmTakvimU, CrmAktiviteRaporU, CrmAktiviteTarihceU, CrmRotaKmRaporU,
   CrmPersonelPerformansRaporU, CrmGunlukOzetU;
 
@@ -126,6 +130,16 @@ end;
 procedure TfrmCrmMenu.btnYeniRotaPlanClick(Sender: TObject);
 begin
   xFormShow(TfrmCrmRotaPlan, 'CrmRotaPlan', 1, '0');
+end;
+
+procedure TfrmCrmMenu.btnYeniIsPlanClick(Sender: TObject);
+begin
+  xFormShow(TfrmCrmIsPlan, 'CrmIsPlan', 1, '0');
+end;
+
+procedure TfrmCrmMenu.btnIsPlanListeClick(Sender: TObject);
+begin
+  xFormShow(TfrmCrmIsPlanListe, 'CrmIsPlanListe', 1, '');
 end;
 
 procedure TfrmCrmMenu.btnCariOzetClick(Sender: TObject);

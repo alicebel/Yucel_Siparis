@@ -74,13 +74,16 @@ procedure TfrmCrmTakvim.PersonelComboYukle;
 var
   Q: TUniQuery;
   Adm: Boolean;
-  Kid: Integer;
+  Kid, I, VarsayilanIdx: Integer;
   Ad: string;
 begin
   cbPersonel.Items.Clear;
   Adm := Tmp.xKullaniciAdmin = 1;
+  VarsayilanIdx := 0;
 
-  cbPersonel.Items.AddObject('Tumu', TObject(NativeInt(0)));
+  { "Tumu" yalniz admin'e: normal kullanici baskasinin gorevine bilerek/yanlislikla mudahale etmesin }
+  if Adm then
+    cbPersonel.Items.AddObject('Tumu', TObject(NativeInt(0)));
 
   Q := TUniQuery.Create(nil);
   try
@@ -90,6 +93,7 @@ begin
         'SELECT KullaniciID, KullaniciAd FROM dbo.Kullanici ORDER BY KullaniciAd'
     else
     begin
+      { Alt personeli varsa comboda secebilir; varsayilan yine kendisi }
       Q.SQL.Text :=
         'SELECT KullaniciID, KullaniciAd FROM dbo.Kullanici ' +
         'WHERE KullaniciID = :ME OR ISNULL(UST_YONETICI_ID, 0) = :ME ORDER BY ' +
@@ -109,7 +113,7 @@ begin
     begin
       Kid := Q.FieldByName('KullaniciID').AsInteger;
       Ad := Trim(Q.FieldByName('KullaniciAd').AsString);
-      if (not Adm) and (Kid = Tmp.xKullaniciID) then
+      if Kid = Tmp.xKullaniciID then
         cbPersonel.Items.AddObject('Ben (' + Ad + ')', TObject(NativeInt(Kid)))
       else
         cbPersonel.Items.AddObject(Ad, TObject(NativeInt(Kid)));
@@ -119,6 +123,14 @@ begin
   finally
     Q.Free;
   end;
+
+  { Varsayilan: her zaman kendi takvimi }
+  for I := 0 to cbPersonel.Items.Count - 1 do
+    if Integer(NativeInt(cbPersonel.Items.Objects[I])) = Tmp.xKullaniciID then
+    begin
+      VarsayilanIdx := I;
+      Break;
+    end;
 
   if (not Adm) and (cbPersonel.Items.Count <= 1) then
   begin
@@ -131,7 +143,7 @@ begin
     cbPersonel.Visible := True;
   end;
   if cbPersonel.Items.Count > 0 then
-    cbPersonel.ItemIndex := 0;
+    cbPersonel.ItemIndex := VarsayilanIdx;
 end;
 
 function TfrmCrmTakvim.SeciliPersonelId: Integer;
@@ -483,10 +495,7 @@ begin
     'AND ( ' +
     '  (:FILTRE > 0 AND A.OLUSTURAN_KULLANICI_ID = :FILTRE) ' +
     '  OR (:FILTRE = 0 AND :ADM = 1) ' +
-    '  OR (:FILTRE = 0 AND :ADM <> 1 AND ( ' +
-    '       A.OLUSTURAN_KULLANICI_ID = :KUL ' +
-    '       OR A.OLUSTURAN_KULLANICI_ID IN (SELECT K2.KullaniciID FROM dbo.Kullanici K2 WHERE K2.UST_YONETICI_ID = :KUL) ' +
-    '  )) ' +
+    '  OR (:FILTRE = 0 AND :ADM <> 1 AND A.OLUSTURAN_KULLANICI_ID = :KUL) ' +
     ') ' +
     'AND ((:IT = 1) OR (A.DURUM NOT IN (''TAMAMLANDI'',''IPTAL'',''BITTI''))) ' +
     'UNION ALL ' +
@@ -509,10 +518,7 @@ begin
     'AND ( ' +
     '  (:FILTRE > 0 AND G.ATANAN_KULLANICI_ID = :FILTRE) ' +
     '  OR (:FILTRE = 0 AND :ADM = 1) ' +
-    '  OR (:FILTRE = 0 AND :ADM <> 1 AND ( ' +
-    '       G.ATANAN_KULLANICI_ID = :KUL ' +
-    '       OR G.ATANAN_KULLANICI_ID IN (SELECT K3.KullaniciID FROM dbo.Kullanici K3 WHERE K3.UST_YONETICI_ID = :KUL) ' +
-    '  )) ' +
+    '  OR (:FILTRE = 0 AND :ADM <> 1 AND G.ATANAN_KULLANICI_ID = :KUL) ' +
     ') ' +
     'AND ((:IT = 1) OR (G.TAMAMLANDI = 0 AND A.DURUM NOT IN (''TAMAMLANDI'',''IPTAL'',''BITTI''))) ' +
     'ORDER BY ETKINLIK_TARIHI';

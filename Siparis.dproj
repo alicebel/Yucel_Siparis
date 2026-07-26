@@ -316,14 +316,6 @@
         </DCCReference>
         <DCCReference Include="CrmSchemaU.pas"/>
         <DCCReference Include="CrmMailU.pas"/>
-        <DCCReference Include="CrmIptalCascadeU.pas"/>
-        <DCCReference Include="CrmIptalLogU.pas"/>
-        <DCCReference Include="CrmIptalNedenU.pas">
-            <Form>frmCrmIptalNeden</Form>
-            <FormType>dfm</FormType>
-            <DesignClass>TUniForm</DesignClass>
-        </DCCReference>
-        <DCCReference Include="CrmRotaPaylasU.pas"/>
         <DCCReference Include="CrmMapsConfigU.pas"/>
         <DCCReference Include="CrmRotaGeoU.pas"/>
         <DCCReference Include="CrmRotaGorevU.pas"/>
@@ -349,6 +341,17 @@
         </DCCReference>
         <DCCReference Include="CrmRotaListeU.pas">
             <Form>frmCrmRotaListe</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TUniForm</DesignClass>
+        </DCCReference>
+        <DCCReference Include="CrmIsPlanGorevU.pas"/>
+        <DCCReference Include="CrmIsPlanU.pas">
+            <Form>frmCrmIsPlan</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TUniForm</DesignClass>
+        </DCCReference>
+        <DCCReference Include="CrmIsPlanListeU.pas">
+            <Form>frmCrmIsPlanListe</Form>
             <FormType>dfm</FormType>
             <DesignClass>TUniForm</DesignClass>
         </DCCReference>
@@ -495,8 +498,13 @@
             <DesignClass>TUniForm</DesignClass>
         </DCCReference>
         <DCCReference Include="CrmGunlukIstatistikU.pas"/>
+        <DCCReference Include="CrmChartU.pas"/>
         <DCCReference Include="CrmGunlukOzetU.pas">
             <Form>frmCrmGunlukOzet</Form>
+            <DesignClass>TUniForm</DesignClass>
+        </DCCReference>
+        <DCCReference Include="CrmButonOrnekU.pas">
+            <Form>frmCrmButonOrnek</Form>
             <DesignClass>TUniForm</DesignClass>
         </DCCReference>
         <DCCReference Include="CrmPotSecU.pas">

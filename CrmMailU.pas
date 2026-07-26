@@ -25,6 +25,11 @@ procedure CrmGorevAtamaMailGonder(AConn: TUniConnection; ASubeKodu: Integer;
 procedure CrmRotaOnayMailGonder(AConn: TUniConnection; ASubeKodu: Integer;
   ARotaId: Int64; AOlusturanKullaniciId: Integer);
 
+{ Toplu gorev uretimi (rota / is plani) sonrasi atanan kullanici basina TEK ozet mail.
+  AKaynakTip: 'ROTA' veya 'ISPLAN'. Ayni gun ayni kaynak+alici tekrari atlanir. }
+procedure CrmTopluGorevAtamaOzetMailGonder(AConn: TUniConnection; ASubeKodu: Integer;
+  const AKaynakTip: string; AKaynakId: Int64; AAtayanKullaniciId: Integer);
+
 function CrmMailTestGonder(AConn: TUniConnection; ASubeKodu: Integer;
   const AAliciEposta: string; out AHata: string): Boolean;
 
@@ -666,6 +671,130 @@ begin
     CrmMailLogYaz(AConn, AGorevId, AAktiviteId, Alici, Konu, 'OK', '')
   else
     CrmMailLogYaz(AConn, AGorevId, AAktiviteId, Alici, Konu, 'HATA', Hata);
+end;
+
+procedure CrmTopluGorevAtamaOzetMailGonder(AConn: TUniConnection; ASubeKodu: Integer;
+  const AKaynakTip: string; AKaynakId: Int64; AAtayanKullaniciId: Integer);
+var
+  Cfg: TCrmMailConfig;
+  Q: TUniQuery;
+  KaynakKolon, KaynakAd, Tag, AtayanAd: string;
+  Alici, Konu, Govde, Hata, Firma, TarStr: string;
+  KulId, SonKulId, Adet: Integer;
+  Satirlar: TStringList;
+
+  procedure GonderVeLogla;
+  var
+    Zaten: string;
+  begin
+    if (SonKulId <= 0) or (Adet = 0) then
+      Exit;
+    Alici := CrmKullaniciEposta(AConn, SonKulId);
+    Konu := Format('CRM: %d yeni g'#246'rev atand'#305' (%s)', [Adet, KaynakAd]);
+    if Length(Konu) > 200 then
+      Konu := Copy(Konu, 1, 200);
+    if Alici = '' then
+    begin
+      CrmMailLogYaz(AConn, 0, AKaynakId, '', Konu, 'ATLANDI',
+        Tag + ' - kullanicida EPOSTA yok (KulID=' + IntToStr(SonKulId) + ')');
+      Exit;
+    end;
+    { Ayni gun ayni kaynak + alici icin tekrar gonderme (soft idempotency) }
+    Zaten := CrmScalarStr(AConn,
+      'SELECT COUNT(*) FROM dbo.CRM_MAIL_LOG WITH(NOLOCK) ' +
+      'WHERE DURUM = ''OK'' AND ALICI_EPOSTA = ' + QuotedStr(Copy(Alici, 1, 255)) +
+      ' AND HATA_MESAJI = ' + QuotedStr(Tag) +
+      ' AND CAST(GONDERIM_UTC AS date) = CAST(SYSUTCDATETIME() AS date)');
+    if (Zaten <> '') and (StrToIntDef(Zaten, 0) > 0) then
+      Exit;
+
+    Govde := Format('Size %d adet yeni CRM g'#246'revi olu'#351'turulmu'#351' ve atanm'#305#351't'#305'r (%s).',
+      [Adet, KaynakAd]) + sLineBreak + sLineBreak +
+      'G'#246'rev listesi:' + sLineBreak + Satirlar.Text;
+    if AtayanAd <> '' then
+      Govde := Govde + sLineBreak + 'Atayan: ' + AtayanAd + sLineBreak;
+    Govde := Govde + sLineBreak + 'Detaylar i'#231'in CRM > G'#246'rev Listesi / Takvim ekranlarina bakabilirsiniz.' +
+      sLineBreak + '---' + sLineBreak + 'Yucel CRM';
+
+    if CrmMailGonder(Cfg, Alici, Konu, Govde, Hata) then
+      CrmMailLogYaz(AConn, 0, AKaynakId, Alici, Konu, 'OK', Tag)
+    else
+      CrmMailLogYaz(AConn, 0, AKaynakId, Alici, Konu, 'HATA', Tag + ' - ' + Hata);
+  end;
+
+begin
+  if (AKaynakId <= 0) or (AConn = nil) or not AConn.Connected then
+    Exit;
+  if SameText(AKaynakTip, 'ISPLAN') then
+  begin
+    KaynakKolon := 'IS_PLAN_ID';
+    KaynakAd := 'i'#351' plan'#305' #' + IntToStr(AKaynakId);
+    Tag := 'ISPLAN_ATAMA_OZET:' + IntToStr(AKaynakId);
+  end
+  else
+  begin
+    KaynakKolon := 'ROTA_ID';
+    KaynakAd := 'rota plan'#305' #' + IntToStr(AKaynakId);
+    Tag := 'ROTA_ATAMA_OZET:' + IntToStr(AKaynakId);
+  end;
+  if CrmScalarStr(AConn,
+    'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_AKTIVITE'', ''' + KaynakKolon + ''') IS NULL THEN ''0'' ELSE ''1'' END') <> '1' then
+    Exit;
+
+  Cfg := CrmMailConfigOku(AConn, ASubeKodu);
+  if not Cfg.Aktif then
+  begin
+    CrmMailLogYaz(AConn, 0, AKaynakId, '', 'Toplu gorev atama ozeti', 'ATLANDI',
+      Tag + ' - CRM mail kapali');
+    Exit;
+  end;
+
+  AtayanAd := CrmKullaniciAd(AConn, AAtayanKullaniciId);
+  Satirlar := TStringList.Create;
+  Q := TUniQuery.Create(nil);
+  try
+    Q.Connection := AConn;
+    Q.SQL.Text :=
+      'SELECT G.GOREV_ID, ISNULL(G.ATANAN_KULLANICI_ID, 0) AS KUL_ID, A.KONU, ' +
+      'LTRIM(RTRIM(COALESCE(NULLIF(C.CARI_ISIM, ''''), NULLIF(P.FIRMA_UNVAN, ''''), A.CARI_KOD, ''''))) AS FIRMA, ' +
+      'A.AKTIVITE_TARIHI, G.BITIS_TARIHI ' +
+      'FROM dbo.CRM_GOREV G WITH(NOLOCK) ' +
+      'INNER JOIN dbo.CRM_AKTIVITE A ON A.AKTIVITE_ID = G.AKTIVITE_ID ' +
+      'LEFT JOIN YUCEL..HV_CARI_LISTESI C WITH(NOLOCK) ON C.CARI_KOD = A.CARI_KOD ' +
+      'LEFT JOIN dbo.CRM_POTANSIYEL_MUSTERI P ON P.POTANSIYEL_ID = A.POTANSIYEL_ID ' +
+      'WHERE A.' + KaynakKolon + ' = :KID AND ISNULL(G.ATANAN_KULLANICI_ID, 0) > 0 ' +
+      'AND G.TAMAMLANDI = 0 ' +
+      'ORDER BY ISNULL(G.ATANAN_KULLANICI_ID, 0), A.AKTIVITE_TARIHI, G.GOREV_ID';
+    Q.ParamByName('KID').AsLargeInt := AKaynakId;
+    Q.Open;
+    SonKulId := 0;
+    Adet := 0;
+    while not Q.Eof do
+    begin
+      KulId := Q.FieldByName('KUL_ID').AsInteger;
+      if KulId <> SonKulId then
+      begin
+        GonderVeLogla;
+        SonKulId := KulId;
+        Adet := 0;
+        Satirlar.Clear;
+      end;
+      Firma := Trim(Q.FieldByName('FIRMA').AsString);
+      if Q.FieldByName('AKTIVITE_TARIHI').IsNull then
+        TarStr := '-'
+      else
+        TarStr := FormatDateTime('dd.mm.yyyy hh:nn', Q.FieldByName('AKTIVITE_TARIHI').AsDateTime);
+      Inc(Adet);
+      Satirlar.Add(Format('%d) %s | %s | Plan: %s',
+        [Adet, Trim(Q.FieldByName('KONU').AsString), Firma, TarStr]));
+      Q.Next;
+    end;
+    GonderVeLogla;
+    Q.Close;
+  finally
+    Q.Free;
+    Satirlar.Free;
+  end;
 end;
 
 function CrmMailTestGonder(AConn: TUniConnection; ASubeKodu: Integer;

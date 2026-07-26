@@ -166,6 +166,29 @@ object frmCrmMenu: TfrmCrmMenu
         LayoutConfig.Margin = '8 2 2 2'
         OnClick = btnYeniRotaPlanClick
       end
+      object btnYeniIsPlan: TUniButton
+        Left = 0
+        Top = 211
+        Width = 380
+        Height = 38
+        Hint = ''
+        Caption = 'Yeni '#304#351'/G'#246'rev Plan'#305
+        ParentFont = False
+        Font.Charset = TURKISH_CHARSET
+        Font.Color = clWhite
+        Font.Height = -15
+        Font.Style = [fsItalic]
+        TabOrder = 15
+        ClientEvents.UniEvents.Strings = (
+
+            'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'    config.cl' +
+            's="btnAltMenu";'#13#10'}')
+        ScreenMask.Enabled = True
+        ScreenMask.Message = 'L'#252'tfen bekleyiniz...'
+        LayoutConfig.Width = '100%'
+        LayoutConfig.Margin = '8 2 2 2'
+        OnClick = btnYeniIsPlanClick
+      end
       object btnSoruSeti: TUniButton
         Left = 0
         Top = 255
@@ -330,6 +353,29 @@ object frmCrmMenu: TfrmCrmMenu
         LayoutConfig.Width = '100%'
         LayoutConfig.Margin = '8 2 2 2'
         OnClick = btnTanimliRotaClick
+      end
+      object btnIsPlanListe: TUniButton
+        Left = 0
+        Top = 211
+        Width = 380
+        Height = 38
+        Hint = ''
+        Caption = #304#351'/G'#246'rev Planlar'#305
+        ParentFont = False
+        Font.Charset = TURKISH_CHARSET
+        Font.Color = clWhite
+        Font.Height = -15
+        Font.Style = [fsItalic]
+        TabOrder = 15
+        ClientEvents.UniEvents.Strings = (
+
+            'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'    config.cl' +
+            's="btnAltMenu";'#13#10'}')
+        ScreenMask.Enabled = True
+        ScreenMask.Message = 'L'#252'tfen bekleyiniz...'
+        LayoutConfig.Width = '100%'
+        LayoutConfig.Margin = '8 2 2 2'
+        OnClick = btnIsPlanListeClick
       end
       object btnCariGpsListe: TUniButton
         Left = 0
