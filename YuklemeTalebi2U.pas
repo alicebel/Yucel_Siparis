@@ -788,11 +788,9 @@ end;
 
 procedure TfrmYuklemeTalebi2.btnYuklemeEkleClick(Sender: TObject);
 var
-  I, Sipinckey: Integer;
-  B : TBookmark;
-  inckey : Variant;
+  Sipinckey: Integer;
   Kul : String;
-  SipMiktar, YuklemeMiktar : Real;
+  YuklemeMiktar : Real;
 begin
   UniMemo1.Lines.Clear;
   UniMemo1.Lines.Add('Temizlendi.');
@@ -804,11 +802,17 @@ begin
       Abort;
     end;
 
+  if mSiparis.IsEmpty then
+    begin
+      ShowMessage('�nce sat�r se�iniz...');
+      Abort;
+    end;
+
   Kul := Tmp.xKullaniciAdi;
 
   UniMemo1.Lines.Add('Kontrol 2');
 
-  // AYNI CAR� SKONTROL�
+  // AYNI CARI KONTROLU
   qSiparisTemp.Close;
   qSiparisTemp.SQL.Clear;
   qSiparisTemp.SQL.Add('SELECT * FROM SIPARIS_TEMP WHERE KULLANICI =:Kul ');
@@ -820,7 +824,7 @@ begin
     begin
       if qSiparisTemp.FieldByName('STHAR_ACIKLAMA').AsString <> mSiparis.FieldByName('STHAR_ACIKLAMA').AsString then
         begin
-          ShowMessage('Farkl� Cari HEsap');
+          ShowMessage('Farkl� Cari Hesap');
           Abort;
         end;
       qSiparisTemp.Next;
@@ -828,7 +832,7 @@ begin
 
   UniMemo1.Lines.Add('Kontrol 3');
 
-  // AYNI �NCKEYNO SKONTROL�
+  // AYNI INCKEYNO KONTROLU
   qSiparisTemp.Close;
   qSiparisTemp.SQL.Clear;
   qSiparisTemp.SQL.Add('SELECT * FROM SIPARIS_TEMP WHERE KULLANICI =:Kul AND INCKEYNO =:inc ');
@@ -859,13 +863,12 @@ begin
 
 
   mSiparis.DisableControls;
-
-  B := mSiparis.GetBookmark;
+  try
     try
-
       UniMemo1.Lines.Add('Kontrol 5');
 
-      mSiparis.Bookmark := UniDBGrid1.SelectedRows[I];
+      // Griddeki aktif mSiparis satiri kullanilir.
+      // Eski kod: SelectedRows[I] — I atanmadigi icin Access Violation.
 
       qSiparisTemp.Append;
       qSiparisTemp.CopyFields(mSiparis);
@@ -877,7 +880,6 @@ begin
       qSiparisTemp.SQL.Add('SELECT TOP 1 * FROM SIPARIS_TEMP ORDER BY TARIHSAAT DESC');
       qSiparisTemp.Open;
       Sipinckey := qSiparisTemp.FieldByName('INCKEYNO').Value;
-//      SipMiktar := qSiparisTemp.FieldByName('STHAR_GCMIK').Value;
       YuklemeMiktar := qSiparisTemp.FieldByName('SIP_KALAN').Value - qSiparisTemp.FieldByName('ACIK_YUKLEME_MIKTAR').Value;
 
       UniMemo1.Lines.Add('Kontrol 6');
@@ -897,12 +899,13 @@ begin
           ShowMessage('Hata Olu�tu' + #13 + E.Message);
           Abort;
         end;
-
     end;
+  finally
+    mSiparis.EnableControls;
+  end;
 
   UniMemo1.Lines.Add('Kontrol 7');
 
-  mSiparis.EnableControls;
   UniDBGrid1.RefreshCurrentRow(True);
 
   UniMemo1.Lines.Add('Kontrol 8');

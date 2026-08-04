@@ -8,7 +8,7 @@ uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics,
   Controls, Forms, uniGUITypes, uniGUIAbstractClasses,
   uniGUIClasses, uniGUIForm, uniGUIBaseClasses, uniPanel, uniLabel,
-  uniEdit, uniButton, uniSweetAlert, uniComboBox,
+  uniEdit, uniButton, uniSweetAlert, uniComboBox, uniDateTimePicker,
   uniBasicGrid, uniDBGrid, Data.DB, MemDS, DBAccess, Uni;
 
 type
@@ -25,6 +25,9 @@ type
     edFiltBaslik: TUniEdit;
     lblFiltDurum: TUniLabel;
     cbFiltDurum: TUniComboBox;
+    lblFiltTarih: TUniLabel;
+    dtFiltBas: TUniDateTimePicker;
+    dtFiltBit: TUniDateTimePicker;
     grd: TUniDBGrid;
     qList: TUniQuery;
     dsList: TUniDataSource;
@@ -165,6 +168,7 @@ begin
     qList.SQL.Text := qList.SQL.Text + ' AND P.BASLIK LIKE :BAS';
   if (cbFiltDurum.ItemIndex > 0) and (cbFiltDurum.ItemIndex < cbFiltDurum.Items.Count) then
     qList.SQL.Text := qList.SQL.Text + ' AND P.DURUM = :DURUM';
+  qList.SQL.Text := qList.SQL.Text + ' AND CAST(P.PLAN_TARIHI AS date) >= CAST(:TBAS AS date) AND CAST(P.PLAN_TARIHI AS date) <= CAST(:TBIT AS date)';
   qList.SQL.Text := qList.SQL.Text + ' ORDER BY P.IS_PLAN_ID DESC';
   if Tmp.xKullaniciAdmin <> 1 then
   begin
@@ -175,6 +179,8 @@ begin
     qList.ParamByName('BAS').AsString := '%' + Trim(edFiltBaslik.Text) + '%';
   if (cbFiltDurum.ItemIndex > 0) and (cbFiltDurum.ItemIndex < cbFiltDurum.Items.Count) then
     qList.ParamByName('DURUM').AsString := cbFiltDurum.Items[cbFiltDurum.ItemIndex];
+  qList.ParamByName('TBAS').AsDate := Trunc(dtFiltBas.DateTime);
+  qList.ParamByName('TBIT').AsDate := Trunc(dtFiltBit.DateTime);
   qList.Open;
 end;
 
@@ -199,6 +205,8 @@ begin
     else
       cbFiltDurum.ItemIndex := 0;
   end;
+  dtFiltBas.DateTime := Trunc(Now) - 7;
+  dtFiltBit.DateTime := Trunc(Now);
   btnListeleClick(Sender);
 end;
 

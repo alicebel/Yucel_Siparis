@@ -201,6 +201,12 @@ object frmCrmAktiviteTarihce: TfrmCrmAktiviteTarihce
           ReadOnly = True
         end
         item
+          FieldName = 'MUSTERI_BILGISI'
+          Title.Caption = 'M'#252#351'teri/Potansiyel'
+          Width = 170
+          ReadOnly = True
+        end
+        item
           FieldName = 'AKTIVITE_ID'
           Title.Caption = 'Akt. ID'
           Width = 70

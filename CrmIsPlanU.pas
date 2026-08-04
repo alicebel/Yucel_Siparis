@@ -1021,7 +1021,7 @@ begin
   if TipAd = '' then
     TipAd := 'Telefon ile Arama';
   Konu := Format('%s - %s', [TipAd, Trim(AIt.Unvan)]);
-  Acik := Format(#304#351' plan'#305' #%d - %s.', [FIsPlanId, TipAd]);
+  Acik := Format(#304#351' plan'#305' "%s" (#%d) - %s.', [Trim(edBaslik.Text), FIsPlanId, TipAd]);
   if Trim(AIt.Telefon) <> '' then
     Acik := Acik + ' Tel: ' + Trim(AIt.Telefon);
 

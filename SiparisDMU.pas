@@ -857,26 +857,29 @@ begin
 
       qFisDetay.FieldByName('cIskTutar1').AsFloat := IskToplam;
 
-//      qFisDetay.FieldByName('cKdvTutar').AsFloat:= (NetToplam * qFisDetay.FieldByName('Kdv').AsFloat / 100 ) ;  // 06.10.2022 - Musan�n talebii ile test ediliyor.
+      // Netsis-hizali: BF 2 hane; satır tutarı = Round(BF * Miktar, 2)
+      // Aksi halde Asya NetToplam ile Netsis (BF*Miktar) kuruş/TL sapıyor.
+      if qFisDetay.FieldByName('Miktar').AsFloat > 0 then
+        begin
+          qFisDetay.FieldByName('cNetBirimFiyat').AsFloat :=
+            RoundTo(NetToplam / qFisDetay.FieldByName('Miktar').AsFloat, -2);
+          NetToplam := RoundTo(
+            qFisDetay.FieldByName('cNetBirimFiyat').AsFloat *
+            qFisDetay.FieldByName('Miktar').AsFloat, -2);
+        end
+      else
+        begin
+          qFisDetay.FieldByName('cNetBirimFiyat').AsFloat := 0;
+          NetToplam := xYuvarla(NetToplam, 2);
+        end;
+
+//      qFisDetay.FieldByName('cKdvTutar').AsFloat:= (NetToplam * qFisDetay.FieldByName('Kdv').AsFloat / 100 ) ;  // 06.10.2022 - Musa talebi
       qFisDetay.FieldByName('cKdvTutar').AsFloat:= RoundTo((NetToplam * qFisDetay.FieldByName('Kdv').AsFloat / 100 ),-2) ;
 
       if qFisDetay.FieldByName('Miktar').AsFloat > 0 then
         begin
-          if qFisDetay.FieldByName('GercekMiktar').IsNull then
-            begin
-              qFisDetay.FieldByName('cNetBirimFiyat').AsFloat := NetToplam / qFisDetay.FieldByName('Miktar').AsFloat;
-//              qFisDetay.FieldByName('cNetBirimFiyat').AsFloat := _NetToplam / qFisDetay.FieldByName('Miktar').AsFloat;
-            end else
-            begin
-              qFisDetay.FieldByName('cNetBirimFiyat').AsFloat := NetToplam / qFisDetay.FieldByName('Miktar').AsFloat;
-    //          qFisDetay.FieldByName('cNetBirimFiyat').AsFloat := NetToplam / qFisDetay.FieldByName('GercekMiktar').AsFloat;
-              qFisDetay.FieldByName('cKdvBirimFiyat').AsFloat := (qFisDetay.FieldByName('cKdvTutar').AsFloat / qFisDetay.FieldByName('Miktar').AsFloat) + NetToplam;
-
-//              qFisDetay.FieldByName('cNetBirimFiyat').AsFloat := _NetToplam / qFisDetay.FieldByName('Miktar').AsFloat;
-//    //          qFisDetay.FieldByName('cNetBirimFiyat').AsFloat := NetToplam / qFisDetay.FieldByName('GercekMiktar').AsFloat;
-//              qFisDetay.FieldByName('cKdvBirimFiyat').AsFloat := (qFisDetay.FieldByName('cKdvTutar').AsFloat / qFisDetay.FieldByName('Miktar').AsFloat) + NetToplam;
-
-            end;
+          qFisDetay.FieldByName('cKdvBirimFiyat').AsFloat :=
+            (qFisDetay.FieldByName('cKdvTutar').AsFloat / qFisDetay.FieldByName('Miktar').AsFloat) + NetToplam;
         end;
 
       //cNetDovizBirimFiyat
@@ -887,8 +890,7 @@ begin
         end;
 
       qFisDetay.FieldByName('cBrutToplam').AsFloat :=  xYuvarla(BrutToplam,2);
-//      qFisDetay.FieldByName('cNetToplam').AsFloat :=  xYuvarla(NetToplam,2);
-      qFisDetay.FieldByName('cNetToplam').AsFloat :=  xYuvarla(NetToplam,2);
+      qFisDetay.FieldByName('cNetToplam').AsFloat :=  NetToplam;
 
 
 

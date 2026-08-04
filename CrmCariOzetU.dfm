@@ -173,6 +173,18 @@ object frmCrmCariOzet: TfrmCrmCariOzet
                 ReadOnly = True
               end
               item
+                FieldName = 'ACIKLAMA'
+                Title.Caption = 'Aciklama'
+                Width = 230
+                ReadOnly = True
+              end
+              item
+                FieldName = 'AKTIVITE_ZAMANI'
+                Title.Caption = 'Zaman'
+                Width = 130
+                ReadOnly = True
+              end
+              item
                 FieldName = 'TEKLIF_NO'
                 Title.Caption = 'Teklif no'
                 Width = 90
@@ -242,7 +254,25 @@ object frmCrmCariOzet: TfrmCrmCariOzet
               item
                 FieldName = 'KONU'
                 Title.Caption = 'Konu'
-                Width = 260
+                Width = 220
+                ReadOnly = True
+              end
+              item
+                FieldName = 'ACIKLAMA'
+                Title.Caption = 'Aciklama'
+                Width = 220
+                ReadOnly = True
+              end
+              item
+                FieldName = 'AKTIVITE_ZAMANI'
+                Title.Caption = 'Akt. zaman'
+                Width = 130
+                ReadOnly = True
+              end
+              item
+                FieldName = 'BITIS_ZAMANI'
+                Title.Caption = 'Bitis zaman'
+                Width = 130
                 ReadOnly = True
               end
               item

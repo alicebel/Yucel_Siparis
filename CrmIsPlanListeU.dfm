@@ -183,6 +183,37 @@ object frmCrmIsPlanListe: TfrmCrmIsPlanListe
         Text = ''
         TabOrder = 3
       end
+      object lblFiltTarih: TUniLabel
+        Left = 616
+        Top = 16
+        Width = 31
+        Height = 17
+        Hint = ''
+        Caption = 'Tarih'
+        TabOrder = 4
+      end
+      object dtFiltBas: TUniDateTimePicker
+        Left = 656
+        Top = 12
+        Width = 110
+        Height = 27
+        Hint = ''
+        DateTime = 45972.000000000000000000
+        DateFormat = 'dd/MM/yyyy'
+        TimeFormat = 'HH:mm:ss'
+        TabOrder = 5
+      end
+      object dtFiltBit: TUniDateTimePicker
+        Left = 774
+        Top = 12
+        Width = 110
+        Height = 27
+        Hint = ''
+        DateTime = 45972.000000000000000000
+        DateFormat = 'dd/MM/yyyy'
+        TimeFormat = 'HH:mm:ss'
+        TabOrder = 6
+      end
     end
     object grd: TUniDBGrid
       Left = 0

@@ -45,6 +45,8 @@ type
     Firma: string;
     Konu: string;
     Islem: string;
+    IslemDetay: string;
+    IslemZamani: TDateTime;
   end;
 
   TCrmGunlukIslemArr = array of TCrmGunlukIslem;
@@ -233,11 +235,12 @@ begin
 
     { Satir bazli islem listesi: o gun kapanan aktiviteler + tamamlanan gorevler }
     Q.SQL.Text :=
-      'SELECT PLASIYER, FIRMA, KONU, ISLEM FROM ( ' +
+      'SELECT TOP 150 PLASIYER, FIRMA, KONU, ISLEM, ISLEM_DETAY, SIRA_TARIH FROM ( ' +
       'SELECT ISNULL(K.KullaniciAd, '''') AS PLASIYER, ' +
       'LTRIM(RTRIM(COALESCE(NULLIF(C.CARI_ISIM, ''''), NULLIF(P.FIRMA_UNVAN, ''''), A.CARI_KOD, ''''))) AS FIRMA, ' +
       'ISNULL(TK.ACIKLAMA, A.TIP) AS KONU, ' +
       'LEFT(ISNULL(NULLIF(LTRIM(RTRIM(A.ACIKLAMA)), ''''), A.KONU), 300) AS ISLEM, ' +
+      'ISNULL(NULLIF(LTRIM(RTRIM(A.ACIKLAMA)), ''''), A.KONU) AS ISLEM_DETAY, ' +
       'ISNULL(A.GUNCELLEME_UTC, A.OLUSTURMA_UTC) AS SIRA_TARIH ' +
       'FROM dbo.CRM_AKTIVITE A WITH(NOLOCK) ' +
       'LEFT JOIN dbo.CRM_AKTIVITE_TIP TK ON TK.TIP_ID = A.AKTIVITE_TIP_ID ' +
@@ -253,6 +256,7 @@ begin
       'LTRIM(RTRIM(COALESCE(NULLIF(C.CARI_ISIM, ''''), NULLIF(P.FIRMA_UNVAN, ''''), A.CARI_KOD, ''''))) AS FIRMA, ' +
       'ISNULL(TK.ACIKLAMA, ''Gorev'') AS KONU, ' +
       'LEFT(ISNULL(NULLIF(LTRIM(RTRIM(A.ACIKLAMA)), ''''), A.KONU), 300) AS ISLEM, ' +
+      'ISNULL(NULLIF(LTRIM(RTRIM(A.ACIKLAMA)), ''''), A.KONU) AS ISLEM_DETAY, ' +
       'ISNULL(G.TAMAMLANMA_UTC, ISNULL(A.GUNCELLEME_UTC, A.OLUSTURMA_UTC)) AS SIRA_TARIH ' +
       'FROM dbo.CRM_GOREV G WITH(NOLOCK) ' +
       'INNER JOIN dbo.CRM_AKTIVITE A ON A.AKTIVITE_ID = G.AKTIVITE_ID ' +
@@ -276,6 +280,8 @@ begin
       AOzet.Islemler[N].Firma := Q.FieldByName('FIRMA').AsString;
       AOzet.Islemler[N].Konu := Q.FieldByName('KONU').AsString;
       AOzet.Islemler[N].Islem := Q.FieldByName('ISLEM').AsString;
+      AOzet.Islemler[N].IslemDetay := Q.FieldByName('ISLEM_DETAY').AsString;
+      AOzet.Islemler[N].IslemZamani := Q.FieldByName('SIRA_TARIH').AsDateTime;
       Inc(N);
       Q.Next;
     end;
@@ -313,9 +319,9 @@ begin
     SL.Add('');
     SL.Add('=== Yapilan islemler ===');
     for I := 0 to High(AOzet.Islemler) do
-      SL.Add(Format('%d | %s | %s | %s | %s',
+      SL.Add(Format('%d | %s | %s | %s | %s | %s',
         [I + 1, AOzet.Islemler[I].Plasiyer, AOzet.Islemler[I].Firma,
-         AOzet.Islemler[I].Konu, AOzet.Islemler[I].Islem]));
+         AOzet.Islemler[I].Konu, FormatDateTime('dd.mm.yyyy hh:nn', AOzet.Islemler[I].IslemZamani), AOzet.Islemler[I].Islem]));
     if Length(AOzet.Islemler) = 0 then
       SL.Add('(Bu donemde kapanan islem yok)');
     SL.Add('');
@@ -389,14 +395,15 @@ begin
     SL.Add('<h3 style="color:#315b7d">Yap'#305'lan i'#351'lemler</h3>');
     SL.Add('<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;width:100%;font-size:13px">');
     SL.Add('<tr style="background:#eee"><th>NO</th><th>PLAS'#304'YER</th><th>F'#304'RMA ADI</th><th>KONU</th>' +
-      '<th>YAPILAN '#304#350'LEM / ALINAN AKS'#304'YON</th></tr>');
+      '<th>ZAMAN</th><th>YAPILAN '#304#350'LEM / ALINAN AKS'#304'YON</th><th>DETAY</th></tr>');
     for I := 0 to High(AOzet.Islemler) do
       SL.Add(Format(
-        '<tr><td align="center">%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+        '<tr><td align="center">%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
         [I + 1, HtmlEsc(AOzet.Islemler[I].Plasiyer), HtmlEsc(AOzet.Islemler[I].Firma),
-         HtmlEsc(AOzet.Islemler[I].Konu), HtmlEsc(AOzet.Islemler[I].Islem)]));
+         HtmlEsc(AOzet.Islemler[I].Konu), HtmlEsc(FormatDateTime('dd.mm.yyyy hh:nn', AOzet.Islemler[I].IslemZamani)),
+         HtmlEsc(AOzet.Islemler[I].Islem), HtmlEsc(LeftStr(AOzet.Islemler[I].IslemDetay, 400))]));
     if Length(AOzet.Islemler) = 0 then
-      SL.Add('<tr><td colspan="5">(Bu d'#246'nemde kapanan i'#351'lem yok)</td></tr>');
+      SL.Add('<tr><td colspan="7">(Bu d'#246'nemde kapanan i'#351'lem yok)</td></tr>');
     SL.Add('</table>');
     SL.Add('<h3 style="color:#315b7d">Plasiyer bazinda</h3>');
     SL.Add('<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;width:100%;font-size:13px">');
