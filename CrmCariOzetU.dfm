@@ -195,6 +195,12 @@ object frmCrmCariOzet: TfrmCrmCariOzet
                 Title.Caption = 'Durum'
                 Width = 90
                 ReadOnly = True
+              end
+              item
+                FieldName = 'KAPANIS_ACIKLAMA'
+                Title.Caption = 'Kapan'#305#351' a'#231#305'klamas'#305
+                Width = 220
+                ReadOnly = True
               end>
           end
         end
@@ -255,6 +261,12 @@ object frmCrmCariOzet: TfrmCrmCariOzet
                 FieldName = 'DURUM'
                 Title.Caption = 'Durum'
                 Width = 80
+                ReadOnly = True
+              end
+              item
+                FieldName = 'KAPANIS_ACIKLAMA'
+                Title.Caption = 'Kapan'#305#351' a'#231#305'klamas'#305
+                Width = 220
                 ReadOnly = True
               end
               item
