@@ -37,7 +37,7 @@ object frmCrmGorev: TfrmCrmGorev
       object tsGenel: TUniTabSheet
         Hint = ''
         Caption = 'Genel'
-        Layout = 'fit'
+        Layout = 'vbox'
         object panMain: TUniPanel
           Left = 0
           Top = 0
@@ -48,6 +48,9 @@ object frmCrmGorev: TfrmCrmGorev
           TabOrder = 0
           BorderStyle = ubsNone
           Caption = ''
+          LayoutConfig.Flex = 1
+          LayoutConfig.Width = '100%'
+          LayoutConfig.Height = '100%'
           ClientEvents.UniEvents.Strings = (
             'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'      config.autoScroll = true;'#13#10'      config.scrollable = true;'#13#10'}')
           object lblKonu: TUniLabel
@@ -423,6 +426,7 @@ object frmCrmGorev: TfrmCrmGorev
             ListFieldIndex = 0
             TabOrder = 29
             Color = clWindow
+            OnChange = lkDurumChange
             OnCloseUp = lkDurumCloseUp
           end
           object lblKapanisAciklama: TUniLabel
@@ -431,8 +435,7 @@ object frmCrmGorev: TfrmCrmGorev
             Width = 110
             Height = 13
             Hint = ''
-            Visible = False
-            Caption = 'Tamamlama a'#231#305'klamas'#305
+            Caption = 'Kapan'#305#351' a'#231#305'klamas'#305
             ParentFont = False
             Font.Charset = TURKISH_CHARSET
             Font.Color = clMaroon
@@ -445,8 +448,7 @@ object frmCrmGorev: TfrmCrmGorev
             Top = 532
             Width = 560
             Height = 80
-            Hint = ''
-            Visible = False
+            Hint = 'Tamamland'#305' veya '#304'ptal se'#231'ildi'#287'inde zorunludur'
             TabOrder = 31
           end
         end

@@ -415,6 +415,7 @@ object frmCrmAktivite: TfrmCrmAktivite
             ListFieldIndex = 0
             TabOrder = 14
             Color = clWindow
+            OnChange = lkDurumChange
             OnCloseUp = lkDurumCloseUp
           end
           object lblOncelik: TUniLabel
@@ -465,8 +466,7 @@ object frmCrmAktivite: TfrmCrmAktivite
             Width = 110
             Height = 13
             Hint = ''
-            Visible = False
-            Caption = 'Tamamlama a'#231#305'klamas'#305
+            Caption = 'Kapan'#305#351' a'#231#305'klamas'#305
             ParentFont = False
             Font.Charset = TURKISH_CHARSET
             Font.Color = clMaroon
@@ -479,8 +479,7 @@ object frmCrmAktivite: TfrmCrmAktivite
             Top = 522
             Width = 480
             Height = 70
-            Hint = ''
-            Visible = False
+            Hint = 'Tamamland'#305' veya '#304'ptal se'#231'ildi'#287'inde zorunludur'
             TabOrder = 33
           end
         end

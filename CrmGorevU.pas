@@ -101,6 +101,7 @@ type
     procedure btnEkSilClick(Sender: TObject);
     procedure lkTeklifCloseUp(Sender: TObject);
     procedure lkDurumCloseUp(Sender: TObject);
+    procedure lkDurumChange(Sender: TObject);
     procedure saBaglantiDurumConfirm(Sender: TObject);
     procedure grdEkAjaxEvent(Sender: TComponent; EventName: string; Params: TUniStrings);
     procedure btnKontrolKaydetClick(Sender: TObject);
@@ -322,24 +323,30 @@ end;
 
 function TfrmCrmGorev.DurumKodFromLookup: string;
 begin
-  Result := '';
-  if VarIsNull(lkDurum.KeyValue) or VarIsEmpty(lkDurum.KeyValue) then
-    Exit;
-  if qDurLkp.Active and qDurLkp.Locate('DURUM_ID', lkDurum.KeyValue, []) then
-    Result := qDurLkp.FieldByName('KOD').AsString;
+  Result := CrmDurumKodFromLookup(qDurLkp, lkDurum.KeyValue, lkDurum.Text);
 end;
 
 procedure TfrmCrmGorev.KapanisAciklamaGorunumu;
 var
   Dkod: string;
-  Gerekli: Boolean;
 begin
   Dkod := DurumKodFromLookup;
-  Gerekli := CrmDurumKapanisAciklamaGerekli(Dkod);
-  lblKapanisAciklama.Visible := Gerekli;
-  mmKapanisAciklama.Visible := Gerekli;
-  if Gerekli then
-    lblKapanisAciklama.Caption := CrmKapanisAciklamaEtiket(Dkod);
+  if CrmDurumKapanisAciklamaGerekli(Dkod) then
+    lblKapanisAciklama.Caption := CrmKapanisAciklamaEtiket(Dkod)
+  else
+    lblKapanisAciklama.Caption := 'Kapan' + #$0131 + #$015F + ' a'#231#305'klamas'#305;
+  lblKapanisAciklama.Visible := True;
+  mmKapanisAciklama.Visible := True;
+  lblKapanisAciklama.Show;
+  mmKapanisAciklama.Show;
+  if (UniSession <> nil) then
+  begin
+    if lblKapanisAciklama.JSName <> '' then
+      UniSession.AddJS(lblKapanisAciklama.JSName + '.setHidden(false);');
+    if mmKapanisAciklama.JSName <> '' then
+      UniSession.AddJS(mmKapanisAciklama.JSName + '.setHidden(false);');
+    UniSession.Synchronize;
+  end;
 end;
 
 function TfrmCrmGorev.GorevTipId: Int64;
@@ -479,6 +486,11 @@ begin
   Did := MevcutDurumId;
   if CrmDurumKapanisMi(qLoad, Did) then
     BaglantiDurumDegerlendir(CRM_KAYNAK_KAPANIS);
+  KapanisAciklamaGorunumu;
+end;
+
+procedure TfrmCrmGorev.lkDurumChange(Sender: TObject);
+begin
   KapanisAciklamaGorunumu;
 end;
 
@@ -905,6 +917,7 @@ begin
     else if PrefTeklif > 0 then
       UygulaBaslangicTeklifGorev(PrefTeklif);
   end;
+  KapanisAciklamaGorunumu;
 end;
 
 function TfrmCrmGorev.GorevKaydet: Boolean;

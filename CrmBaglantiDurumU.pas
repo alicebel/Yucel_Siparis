@@ -5,7 +5,7 @@ unit CrmBaglantiDurumU;
 interface
 
 uses
-  SysUtils, DBAccess, Uni;
+  SysUtils, Variants, DBAccess, Uni;
 
 const
   CRM_KAYNAK_TEKLIF     = 'TEKLIF_BAGLANDI';
@@ -26,6 +26,7 @@ function CrmBaglantiKuralGet(AQ: TUniQuery; const AKaynakTip: string): TCrmBagla
 function CrmDurumKapanisMi(AQ: TUniQuery; ADurumId: Int64): Boolean;
 function CrmDurumKapanisAciklamaGerekli(const ADurumKod: string): Boolean;
 function CrmKapanisAciklamaEtiket(const ADurumKod: string): string;
+function CrmDurumKodFromLookup(AQ: TUniQuery; const AKeyValue: Variant; const AComboText: string): string;
 function CrmKaynakTipAciklama(const AKaynakTip: string): string;
 
 implementation
@@ -106,6 +107,29 @@ begin
     Result := #304'ptal a'#231#305'klamas'#305
   else
     Result := 'Tamamlama a'#231#305'klamas'#305;
+end;
+
+function CrmDurumKodFromLookup(AQ: TUniQuery; const AKeyValue: Variant; const AComboText: string): string;
+var
+  Did: Int64;
+  Ad: string;
+  P: Integer;
+begin
+  Result := '';
+  Did := 0;
+  if not (VarIsNull(AKeyValue) or VarIsEmpty(AKeyValue)) then
+    Did := StrToInt64Def(VarToStr(AKeyValue), 0);
+  if (AQ <> nil) and AQ.Active and (Did > 0) and AQ.Locate('DURUM_ID', Did, []) then
+  begin
+    Result := Trim(AQ.FieldByName('KOD').AsString);
+    Exit;
+  end;
+  Ad := Trim(AComboText);
+  P := Pos(' - ', Ad);
+  if P > 1 then
+    Result := Trim(Copy(Ad, 1, P - 1))
+  else if Ad <> '' then
+    Result := Ad;
 end;
 
 end.
