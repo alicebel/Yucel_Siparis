@@ -194,6 +194,12 @@ object frmCrmGorevListe: TfrmCrmGorevListe
           Title.Caption = 'Tamam'
           Width = 55
           ReadOnly = True
+        end
+        item
+          FieldName = 'KAPANIS_ACIKLAMA'
+          Title.Caption = 'Kapan'#305#351' a'#231#305'klamas'#305
+          Width = 220
+          ReadOnly = True
         end>
     end
   end

@@ -30,6 +30,7 @@ object frmCrmGorev: TfrmCrmGorev
       Height = 728
       Hint = ''
       ActivePage = tsGenel
+      OnChange = pgcChange
       TabOrder = 0
       LayoutConfig.Flex = 1
       LayoutConfig.Height = '100%'
@@ -37,7 +38,7 @@ object frmCrmGorev: TfrmCrmGorev
       object tsGenel: TUniTabSheet
         Hint = ''
         Caption = 'Genel'
-        Layout = 'fit'
+        Layout = 'vbox'
         object panMain: TUniPanel
           Left = 0
           Top = 0
@@ -48,6 +49,11 @@ object frmCrmGorev: TfrmCrmGorev
           TabOrder = 0
           BorderStyle = ubsNone
           Caption = ''
+          LayoutConfig.Flex = 1
+          LayoutConfig.Width = '100%'
+          LayoutConfig.Height = '100%'
+          ClientEvents.UniEvents.Strings = (
+            'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'      config.autoScroll = true;'#13#10'      config.scrollable = {x:false, y:true};'#13#10'      config.bodyStyle = "overflow-y:auto";'#13#10'}')
           object lblKonu: TUniLabel
             Left = 16
             Top = 12
@@ -421,7 +427,30 @@ object frmCrmGorev: TfrmCrmGorev
             ListFieldIndex = 0
             TabOrder = 29
             Color = clWindow
+            OnChange = lkDurumChange
             OnCloseUp = lkDurumCloseUp
+          end
+          object lblKapanisAciklama: TUniLabel
+            Left = 16
+            Top = 536
+            Width = 110
+            Height = 13
+            Hint = ''
+            Caption = 'Kapan'#305#351' a'#231#305'klamas'#305
+            ParentFont = False
+            Font.Charset = TURKISH_CHARSET
+            Font.Color = clMaroon
+            Font.Height = -12
+            Font.Style = [fsBold]
+            TabOrder = 30
+          end
+          object mmKapanisAciklama: TUniMemo
+            Left = 120
+            Top = 532
+            Width = 560
+            Height = 80
+            Hint = 'Tamamland'#305' veya '#304'ptal se'#231'ildi'#287'inde zorunludur'
+            TabOrder = 31
           end
         end
       end

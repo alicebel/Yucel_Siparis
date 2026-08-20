@@ -29,6 +29,7 @@ object frmCrmAktivite: TfrmCrmAktivite
       Height = 728
       Hint = ''
       ActivePage = tsGenel
+      OnChange = pgcChange
       LayoutConfig.Flex = 1
       LayoutConfig.Height = '100%'
       LayoutConfig.Width = '100%'
@@ -415,11 +416,12 @@ object frmCrmAktivite: TfrmCrmAktivite
             ListFieldIndex = 0
             TabOrder = 14
             Color = clWindow
+            OnChange = lkDurumChange
             OnCloseUp = lkDurumCloseUp
           end
           object lblOncelik: TUniLabel
             Left = 16
-            Top = 487
+            Top = 548
             Width = 39
             Height = 13
             Hint = ''
@@ -428,7 +430,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           end
           object cbOncelik: TUniComboBox
             Left = 120
-            Top = 483
+            Top = 544
             Width = 200
             Height = 27
             Hint = ''
@@ -439,7 +441,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           end
           object lblYapan: TUniLabel
             Left = 330
-            Top = 487
+            Top = 548
             Width = 32
             Height = 13
             Hint = ''
@@ -448,7 +450,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           end
           object lblYapanDeger: TUniLabel
             Left = 380
-            Top = 487
+            Top = 548
             Width = 220
             Height = 13
             Hint = ''
@@ -459,14 +461,13 @@ object frmCrmAktivite: TfrmCrmAktivite
             Font.Height = -12
             TabOrder = 31
           end
-          object lblIptalNeden: TUniLabel
+          object lblKapanisAciklama: TUniLabel
             Left = 16
-            Top = 526
-            Width = 90
+            Top = 484
+            Width = 110
             Height = 13
             Hint = ''
-            Visible = False
-            Caption = 'Iptal nedeni'
+            Caption = 'Kapan'#305#351' a'#231#305'klamas'#305
             ParentFont = False
             Font.Charset = TURKISH_CHARSET
             Font.Color = clMaroon
@@ -474,15 +475,12 @@ object frmCrmAktivite: TfrmCrmAktivite
             Font.Style = [fsBold]
             TabOrder = 32
           end
-          object mmIptalNeden: TUniMemo
+          object mmKapanisAciklama: TUniMemo
             Left = 120
-            Top = 522
+            Top = 480
             Width = 480
-            Height = 70
-            Hint = ''
-            Visible = False
-            ReadOnly = True
-            Color = 14811135
+            Height = 56
+            Hint = 'Tamamland'#305' veya '#304'ptal se'#231'ildi'#287'inde zorunludur'
             TabOrder = 33
           end
         end

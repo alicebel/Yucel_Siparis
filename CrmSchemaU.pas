@@ -9,7 +9,7 @@ uses
   DBAccess, Uni;
 
 const
-  CRM_SCHEMA_TARGET_VERSION = 45;
+  CRM_SCHEMA_TARGET_VERSION = 47;
 
 procedure CrmEnsureDatabase(AConn: TUniConnection);
 
@@ -2207,6 +2207,45 @@ begin
     'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (45, ''Is plani: secilebilir aktivite tipi (CRM_IS_PLAN.AKTIVITE_TIP_ID)'')');
 end;
 
+procedure CrmSchemaApplyMigration46(AConn: TUniConnection);
+begin
+  { Tamamlandi/Iptal icin ayri kapanis aciklamasi (genel ACIKLAMA alani ayni kalir). }
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_AKTIVITE'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+  begin
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_AKTIVITE'', ''KAPANIS_ACIKLAMA'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.CRM_AKTIVITE ADD KAPANIS_ACIKLAMA NVARCHAR(MAX) NULL');
+
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_AKTIVITE'', ''IPTAL_NEDEN'') IS NULL THEN 0 ELSE 1 END') > 0 then
+      CrmExec(AConn,
+        'UPDATE dbo.CRM_AKTIVITE SET KAPANIS_ACIKLAMA = IPTAL_NEDEN ' +
+        'WHERE (KAPANIS_ACIKLAMA IS NULL OR LTRIM(RTRIM(KAPANIS_ACIKLAMA)) = N'''') ' +
+        'AND IPTAL_NEDEN IS NOT NULL AND LTRIM(RTRIM(IPTAL_NEDEN)) <> N''''');
+  end;
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 46) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (46, ''CRM_AKTIVITE.KAPANIS_ACIKLAMA (Tamamlandi/Iptal zorunlu not)'')');
+end;
+
+procedure CrmSchemaApplyMigration47(AConn: TUniConnection);
+begin
+  { Guvenlik agi: 46 gecmis kaydi olup kolon eksik kaldiysa (DDL yetkisi / yarim kosu) tamamla. }
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_AKTIVITE'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+  begin
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_AKTIVITE'', ''KAPANIS_ACIKLAMA'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.CRM_AKTIVITE ADD KAPANIS_ACIKLAMA NVARCHAR(MAX) NULL');
+  end;
+
+  CrmExec(AConn,
+    'IF NOT EXISTS (SELECT 1 FROM dbo.CRM_SCHEMA_GECMIS WHERE SURUM_NO = 47) ' +
+    'INSERT INTO dbo.CRM_SCHEMA_GECMIS (SURUM_NO, ACIKLAMA) VALUES (47, ''CRM_AKTIVITE.KAPANIS_ACIKLAMA kolon guvence (idempotent)'')');
+end;
+
 procedure CrmSchemaApplyMigration(const AConn: TUniConnection; AVersion: Integer);
 begin
   case AVersion of
@@ -2255,6 +2294,8 @@ begin
     43: CrmSchemaApplyMigration43(AConn);
     44: CrmSchemaApplyMigration44(AConn);
     45: CrmSchemaApplyMigration45(AConn);
+    46: CrmSchemaApplyMigration46(AConn);
+    47: CrmSchemaApplyMigration47(AConn);
   else
     raise Exception.CreateFmt('CRM sema: bilinmeyen migrasyon surumu %d', [AVersion]);
   end;
@@ -2273,6 +2314,13 @@ begin
     Inc(V);
     CrmSchemaApplyMigration(AConn, V);
   end;
+
+  { Surum yakalanmis olsa bile kolon yoksa ekle (canli DDL yarim kalma guvencesi). }
+  if CrmScalarInt(AConn,
+    'SELECT CASE WHEN OBJECT_ID(''dbo.CRM_AKTIVITE'',''U'') IS NULL THEN 0 ELSE 1 END') > 0 then
+    if CrmScalarInt(AConn,
+      'SELECT CASE WHEN COL_LENGTH(''dbo.CRM_AKTIVITE'', ''KAPANIS_ACIKLAMA'') IS NULL THEN 0 ELSE 1 END') = 0 then
+      CrmExec(AConn, 'ALTER TABLE dbo.CRM_AKTIVITE ADD KAPANIS_ACIKLAMA NVARCHAR(MAX) NULL');
 end;
 
 end.

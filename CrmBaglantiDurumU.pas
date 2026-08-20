@@ -5,7 +5,7 @@ unit CrmBaglantiDurumU;
 interface
 
 uses
-  SysUtils, DBAccess, Uni;
+  SysUtils, Variants, Data.DB, DBAccess, Uni;
 
 const
   CRM_KAYNAK_TEKLIF     = 'TEKLIF_BAGLANDI';
@@ -24,6 +24,12 @@ type
 
 function CrmBaglantiKuralGet(AQ: TUniQuery; const AKaynakTip: string): TCrmBaglantiKuralSonuc;
 function CrmDurumKapanisMi(AQ: TUniQuery; ADurumId: Int64): Boolean;
+function CrmDurumKoduOku(AQ: TUniQuery; ADurumId: Int64): string;
+function CrmDurumKapanisAciklamaGerekli(const ADurumKod: string): Boolean;
+function CrmDurumKapanisAciklamaGerekliEx(AQ: TUniQuery; ADurumId: Int64;
+  const ADurumKod: string = ''): Boolean;
+function CrmKapanisAciklamaEtiket(const ADurumKod: string): string;
+function CrmDurumKodFromLookup(AQ: TUniQuery; const AKeyValue: Variant; const AComboText: string): string;
 function CrmKaynakTipAciklama(const AKaynakTip: string): string;
 
 implementation
@@ -88,6 +94,110 @@ begin
     Result := False;
   end;
   AQ.Close;
+end;
+
+function CrmDurumKoduOku(AQ: TUniQuery; ADurumId: Int64): string;
+begin
+  Result := '';
+  if (AQ = nil) or (ADurumId <= 0) then
+    Exit;
+  try
+    AQ.Close;
+    AQ.SQL.Text := 'SELECT KOD FROM dbo.CRM_AKTIVITE_DURUM WHERE DURUM_ID = :D';
+    AQ.ParamByName('D').AsLargeInt := ADurumId;
+    AQ.Open;
+    if not AQ.IsEmpty then
+      Result := Trim(AQ.FieldByName('KOD').AsString);
+  except
+    Result := '';
+  end;
+  AQ.Close;
+end;
+
+function CrmDurumKoduNorm(const ADurumKod: string): string;
+var
+  Kod: string;
+  P: Integer;
+begin
+  Kod := Trim(ADurumKod);
+  P := Pos(' - ', Kod);
+  if P > 1 then
+    Kod := Trim(Copy(Kod, 1, P - 1));
+  Result := Kod;
+end;
+
+function CrmDurumKapanisAciklamaGerekli(const ADurumKod: string): Boolean;
+var
+  Kod: string;
+begin
+  Kod := CrmDurumKoduNorm(ADurumKod);
+  Result := SameText(Kod, 'TAMAMLANDI') or SameText(Kod, 'IPTAL');
+end;
+
+function CrmDurumKapanisAciklamaGerekliEx(AQ: TUniQuery; ADurumId: Int64;
+  const ADurumKod: string): Boolean;
+var
+  Kod: string;
+begin
+  Kod := CrmDurumKoduNorm(ADurumKod);
+  if not CrmDurumKapanisAciklamaGerekli(Kod) then
+    Kod := CrmDurumKoduOku(AQ, ADurumId);
+  Result := CrmDurumKapanisAciklamaGerekli(Kod);
+end;
+
+function CrmKapanisAciklamaEtiket(const ADurumKod: string): string;
+begin
+  if SameText(CrmDurumKoduNorm(ADurumKod), 'IPTAL') then
+    Result := #304'ptal a'#231#305'klamas'#305
+  else
+    Result := 'Tamamlama a'#231#305'klamas'#305;
+end;
+
+function CrmDurumKodFromLookup(AQ: TUniQuery; const AKeyValue: Variant; const AComboText: string): string;
+var
+  Did: Int64;
+  Ad, Kod: string;
+  P: Integer;
+  BM: TBookmark;
+begin
+  Result := '';
+  Did := 0;
+  if not (VarIsNull(AKeyValue) or VarIsEmpty(AKeyValue)) then
+    Did := StrToInt64Def(VarToStr(AKeyValue), 0);
+  if (AQ <> nil) and AQ.Active and (Did > 0) then
+  begin
+    BM := AQ.GetBookmark;
+    try
+      AQ.DisableControls;
+      AQ.First;
+      while not AQ.Eof do
+      begin
+        if AQ.FieldByName('DURUM_ID').AsLargeInt = Did then
+        begin
+          Result := Trim(AQ.FieldByName('KOD').AsString);
+          Break;
+        end;
+        AQ.Next;
+      end;
+    finally
+      try
+        if (BM <> nil) and AQ.BookmarkValid(BM) then
+          AQ.GotoBookmark(BM);
+      except
+      end;
+      AQ.FreeBookmark(BM);
+      AQ.EnableControls;
+    end;
+    if Result <> '' then
+      Exit;
+  end;
+  Ad := Trim(AComboText);
+  P := Pos(' - ', Ad);
+  if P > 1 then
+    Kod := Trim(Copy(Ad, 1, P - 1))
+  else
+    Kod := Ad;
+  Result := CrmDurumKoduNorm(Kod);
 end;
 
 end.

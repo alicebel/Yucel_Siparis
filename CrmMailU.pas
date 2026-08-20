@@ -357,7 +357,7 @@ end;
 function CrmGorevDetayMetni(AConn: TUniConnection; AGorevId, AAktiviteId: Int64): string;
 var
   Q: TUniQuery;
-  Konu, CariKod, CariIsim, PotUnvan, Durum, Oncelik, BitisStr, AtayanAd: string;
+  Konu, CariKod, CariIsim, PotUnvan, Durum, Oncelik, BitisStr, KapAcik: string;
   PotId: Int64;
 begin
   Result := '';
@@ -366,7 +366,7 @@ begin
     Q.Connection := AConn;
     Q.SQL.Text :=
       'SELECT A.KONU, A.CARI_KOD, C.CARI_ISIM, A.POTANSIYEL_ID, P.FIRMA_UNVAN AS POT_UNVAN, ' +
-      'A.DURUM, G.ONCELIK, G.BITIS_TARIHI, G.GOREV_ID, A.AKTIVITE_ID ' +
+      'A.DURUM, A.KAPANIS_ACIKLAMA, G.ONCELIK, G.BITIS_TARIHI, G.GOREV_ID, A.AKTIVITE_ID ' +
       'FROM dbo.CRM_GOREV G ' +
       'INNER JOIN dbo.CRM_AKTIVITE A ON A.AKTIVITE_ID = G.AKTIVITE_ID ' +
       'LEFT JOIN YUCEL..HV_CARI_LISTESI C WITH(NOLOCK) ON C.CARI_KOD = A.CARI_KOD ' +
@@ -381,7 +381,7 @@ begin
       begin
         Q.SQL.Text :=
           'SELECT A.KONU, A.CARI_KOD, C.CARI_ISIM, A.POTANSIYEL_ID, P.FIRMA_UNVAN AS POT_UNVAN, ' +
-          'A.DURUM, G.ONCELIK, G.BITIS_TARIHI, G.GOREV_ID, A.AKTIVITE_ID ' +
+          'A.DURUM, A.KAPANIS_ACIKLAMA, G.ONCELIK, G.BITIS_TARIHI, G.GOREV_ID, A.AKTIVITE_ID ' +
           'FROM dbo.CRM_AKTIVITE A ' +
           'LEFT JOIN dbo.CRM_GOREV G ON G.AKTIVITE_ID = A.AKTIVITE_ID ' +
           'LEFT JOIN YUCEL..HV_CARI_LISTESI C WITH(NOLOCK) ON C.CARI_KOD = A.CARI_KOD ' +
@@ -404,6 +404,9 @@ begin
       PotId := Q.FieldByName('POTANSIYEL_ID').AsLargeInt;
     PotUnvan := Q.FieldByName('POT_UNVAN').AsString;
     Durum := Q.FieldByName('DURUM').AsString;
+    KapAcik := '';
+    if (Q.FindField('KAPANIS_ACIKLAMA') <> nil) and not Q.FieldByName('KAPANIS_ACIKLAMA').IsNull then
+      KapAcik := Trim(Q.FieldByName('KAPANIS_ACIKLAMA').AsString);
     Oncelik := Q.FieldByName('ONCELIK').AsString;
     if Q.FieldByName('BITIS_TARIHI').IsNull then
       BitisStr := '-'
@@ -426,6 +429,8 @@ begin
       'Durum: ' + Durum + sLineBreak +
       'Oncelik: ' + Oncelik + sLineBreak +
       'Termin: ' + BitisStr + sLineBreak;
+    if KapAcik <> '' then
+      Result := Result + 'Kapanis aciklamasi: ' + KapAcik + sLineBreak;
   finally
     Q.Free;
   end;
