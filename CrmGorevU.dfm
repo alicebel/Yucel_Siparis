@@ -48,6 +48,8 @@ object frmCrmGorev: TfrmCrmGorev
           TabOrder = 0
           BorderStyle = ubsNone
           Caption = ''
+          ClientEvents.UniEvents.Strings = (
+            'beforeInit=function beforeInit(sender, config)'#13#10'{'#13#10'      config.autoScroll = true;'#13#10'      config.scrollable = true;'#13#10'}')
           object lblKonu: TUniLabel
             Left = 16
             Top = 12
@@ -422,6 +424,30 @@ object frmCrmGorev: TfrmCrmGorev
             TabOrder = 29
             Color = clWindow
             OnCloseUp = lkDurumCloseUp
+          end
+          object lblKapanisAciklama: TUniLabel
+            Left = 16
+            Top = 536
+            Width = 110
+            Height = 13
+            Hint = ''
+            Visible = False
+            Caption = 'Tamamlama a'#231#305'klamas'#305
+            ParentFont = False
+            Font.Charset = TURKISH_CHARSET
+            Font.Color = clMaroon
+            Font.Height = -12
+            Font.Style = [fsBold]
+            TabOrder = 30
+          end
+          object mmKapanisAciklama: TUniMemo
+            Left = 120
+            Top = 532
+            Width = 560
+            Height = 80
+            Hint = ''
+            Visible = False
+            TabOrder = 31
           end
         end
       end

@@ -62,18 +62,22 @@ begin
   if IptalDid > 0 then
     AQ.SQL.Text :=
       'UPDATE dbo.CRM_AKTIVITE SET DURUM = ''IPTAL'', AKTIVITE_DURUM_ID = :DID, ' +
-      'IPTAL_NEDEN = :NEDEN, ACIKLAMA = CASE WHEN ISNULL(ACIKLAMA, N'''') = N'''' THEN N''Iptal nedeni: '' + :NEDEN2 ' +
+      'IPTAL_NEDEN = :NEDEN, ' +
+      'KAPANIS_ACIKLAMA = CASE WHEN ISNULL(KAPANIS_ACIKLAMA, N'''') = N'''' THEN :NEDEN3 ELSE KAPANIS_ACIKLAMA END, ' +
+      'ACIKLAMA = CASE WHEN ISNULL(ACIKLAMA, N'''') = N'''' THEN N''Iptal nedeni: '' + :NEDEN2 ' +
       'ELSE ACIKLAMA + CHAR(13) + CHAR(10) + N''Iptal nedeni: '' + :NEDEN2 END, ' +
       'GUNCELLEME_UTC = SYSUTCDATETIME() WHERE AKTIVITE_ID = :A'
   else
     AQ.SQL.Text :=
       'UPDATE dbo.CRM_AKTIVITE SET DURUM = ''IPTAL'', IPTAL_NEDEN = :NEDEN, ' +
+      'KAPANIS_ACIKLAMA = CASE WHEN ISNULL(KAPANIS_ACIKLAMA, N'''') = N'''' THEN :NEDEN3 ELSE KAPANIS_ACIKLAMA END, ' +
       'ACIKLAMA = CASE WHEN ISNULL(ACIKLAMA, N'''') = N'''' THEN N''Iptal nedeni: '' + :NEDEN2 ' +
       'ELSE ACIKLAMA + CHAR(13) + CHAR(10) + N''Iptal nedeni: '' + :NEDEN2 END, ' +
       'GUNCELLEME_UTC = SYSUTCDATETIME() WHERE AKTIVITE_ID = :A';
   AQ.ParamByName('A').AsLargeInt := AAktiviteId;
   AQ.ParamByName('NEDEN').AsString := NedenKirp;
   AQ.ParamByName('NEDEN2').AsString := NedenKirp;
+  AQ.ParamByName('NEDEN3').AsString := NedenKirp;
   if IptalDid > 0 then
     AQ.ParamByName('DID').AsLargeInt := IptalDid;
   AQ.Execute;
@@ -100,8 +104,12 @@ begin
   CrmLogAlanDegisti(AQ, AAktiviteId, IfThen(GorevMod, 'GOREV', 'AKTIVITE'), 'IPTAL_CASCADE',
     'DURUM', EskiDur, 'IPTAL', AKullaniciId);
   if NedenKirp <> '' then
+  begin
     CrmLogEkle(AQ, AAktiviteId, IfThen(GorevMod, 'GOREV', 'AKTIVITE'), 'IPTAL_NEDEN',
       'IPTAL_NEDEN', '', NedenKirp, NedenKirp, AKullaniciId);
+    CrmLogEkle(AQ, AAktiviteId, IfThen(GorevMod, 'GOREV', 'AKTIVITE'), 'KAPANIS_ACIKLAMA',
+      'Kapanis aciklama', '', NedenKirp, NedenKirp, AKullaniciId);
+  end;
   CrmIptalLogEkle(AQ, IfThen(GorevMod, 'GOREV', 'AKTIVITE'), AAktiviteId, '', NedenKirp, AKullaniciId);
 end;
 

@@ -24,6 +24,8 @@ type
 
 function CrmBaglantiKuralGet(AQ: TUniQuery; const AKaynakTip: string): TCrmBaglantiKuralSonuc;
 function CrmDurumKapanisMi(AQ: TUniQuery; ADurumId: Int64): Boolean;
+function CrmDurumKapanisAciklamaGerekli(const ADurumKod: string): Boolean;
+function CrmKapanisAciklamaEtiket(const ADurumKod: string): string;
 function CrmKaynakTipAciklama(const AKaynakTip: string): string;
 
 implementation
@@ -88,6 +90,22 @@ begin
     Result := False;
   end;
   AQ.Close;
+end;
+
+function CrmDurumKapanisAciklamaGerekli(const ADurumKod: string): Boolean;
+var
+  Kod: string;
+begin
+  Kod := Trim(ADurumKod);
+  Result := SameText(Kod, 'TAMAMLANDI') or SameText(Kod, 'IPTAL');
+end;
+
+function CrmKapanisAciklamaEtiket(const ADurumKod: string): string;
+begin
+  if SameText(Trim(ADurumKod), 'IPTAL') then
+    Result := #304'ptal a'#231#305'klamas'#305
+  else
+    Result := 'Tamamlama a'#231#305'klamas'#305;
 end;
 
 end.

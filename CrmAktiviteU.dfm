@@ -459,14 +459,14 @@ object frmCrmAktivite: TfrmCrmAktivite
             Font.Height = -12
             TabOrder = 31
           end
-          object lblIptalNeden: TUniLabel
+          object lblKapanisAciklama: TUniLabel
             Left = 16
             Top = 526
-            Width = 90
+            Width = 110
             Height = 13
             Hint = ''
             Visible = False
-            Caption = 'Iptal nedeni'
+            Caption = 'Tamamlama a'#231#305'klamas'#305
             ParentFont = False
             Font.Charset = TURKISH_CHARSET
             Font.Color = clMaroon
@@ -474,15 +474,13 @@ object frmCrmAktivite: TfrmCrmAktivite
             Font.Style = [fsBold]
             TabOrder = 32
           end
-          object mmIptalNeden: TUniMemo
+          object mmKapanisAciklama: TUniMemo
             Left = 120
             Top = 522
             Width = 480
             Height = 70
             Hint = ''
             Visible = False
-            ReadOnly = True
-            Color = 14811135
             TabOrder = 33
           end
         end

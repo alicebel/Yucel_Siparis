@@ -333,6 +333,11 @@ object frmCrmAktiviteRapor: TfrmCrmAktiviteRapor
               Width = 80
             end
             item
+              FieldName = 'KAPANIS_ACIKLAMA'
+              Title.Caption = 'Kapan'#305#351' a'#231#305'klamas'#305
+              Width = 220
+            end
+            item
               FieldName = 'TAMAMLANMA_TARIHI'
               Title.Caption = 'Tamamlanma'
               Width = 120
@@ -487,6 +492,11 @@ object frmCrmAktiviteRapor: TfrmCrmAktiviteRapor
               FieldName = 'DURUM'
               Title.Caption = 'Durum'
               Width = 80
+            end
+            item
+              FieldName = 'KAPANIS_ACIKLAMA'
+              Title.Caption = 'Kapan'#305#351' a'#231#305'klamas'#305
+              Width = 220
             end
             item
               FieldName = 'GECIKME_GUN'

@@ -51,8 +51,8 @@ type
     cbOncelik: TUniComboBox;
     lblYapan: TUniLabel;
     lblYapanDeger: TUniLabel;
-    lblIptalNeden: TUniLabel;
-    mmIptalNeden: TUniMemo;
+    lblKapanisAciklama: TUniLabel;
+    mmKapanisAciklama: TUniMemo;
     panEkler: TUniPanel;
     lblEkler: TUniLabel;
     panEkBar: TUniPanel;
@@ -126,7 +126,7 @@ type
     function AktiviteKaydet: Boolean;
     procedure EkListele;
     procedure TarihceYukle;
-    procedure AktiviteLogKaydet(const IsNew: Boolean; const OldKonu, OldAcik, OldTarStr, OldBitisStr, OldDurAd: string);
+    procedure AktiviteLogKaydet(const IsNew: Boolean; const OldKonu, OldAcik, OldKap, OldTarStr, OldBitisStr, OldDurAd: string);
     procedure EkIndir;
     procedure EkSil;
     procedure AcLookupSorgulari;
@@ -143,6 +143,7 @@ type
     procedure YapanEtiketiGuncelle(AKullaniciId: Integer);
     function TipKodFromLookup: string;
     function DurumKodFromLookup: string;
+    procedure KapanisAciklamaGorunumu;
     procedure YukleOncelik;
     function OncelikKodFromCombo: string;
     procedure ComboSetOncelik(const AKod: string);
@@ -370,6 +371,7 @@ begin
   Did := MevcutDurumId;
   if CrmDurumKapanisMi(qLoad, Did) then
     BaglantiDurumDegerlendir(CRM_KAYNAK_KAPANIS);
+  KapanisAciklamaGorunumu;
 end;
 
 function frmCrmAktivite: TfrmCrmAktivite;
@@ -421,6 +423,19 @@ begin
     Exit;
   if qDurLkp.Active and qDurLkp.Locate('DURUM_ID', lkDurum.KeyValue, []) then
     Result := qDurLkp.FieldByName('KOD').AsString;
+end;
+
+procedure TfrmCrmAktivite.KapanisAciklamaGorunumu;
+var
+  Dkod: string;
+  Gerekli: Boolean;
+begin
+  Dkod := DurumKodFromLookup;
+  Gerekli := CrmDurumKapanisAciklamaGerekli(Dkod);
+  lblKapanisAciklama.Visible := Gerekli;
+  mmKapanisAciklama.Visible := Gerekli;
+  if Gerekli then
+    lblKapanisAciklama.Caption := CrmKapanisAciklamaEtiket(Dkod);
 end;
 
 procedure TfrmCrmAktivite.YukleOncelik;
@@ -496,14 +511,13 @@ begin
   EkListele;
   KontrolListesiYukle;
   YapanEtiketiGuncelle(0);
-  lblIptalNeden.Visible := False;
-  mmIptalNeden.Visible := False;
-  mmIptalNeden.Text := '';
+  mmKapanisAciklama.Text := '';
+  KapanisAciklamaGorunumu;
 end;
 
 procedure TfrmCrmAktivite.YukleKayit;
 var
-  TipKod, DurumKod, IptalNeden: string;
+  TipKod, IptalNeden, KapAcik: string;
   Tid: Int64;
 begin
   qLoad.Close;
@@ -511,7 +525,7 @@ begin
   qLoad.SQL.Text :=
     'SELECT A.AKTIVITE_TIP_ID, A.AKTIVITE_DURUM_ID, A.KONU, A.ACIKLAMA, A.CARI_KOD, A.POTANSIYEL_ID, ' +
     'A.AKTIVITE_TARIHI, A.AKTIVITE_BITIS_TARIHI, A.DURUM AS DURUM, A.ONCELIK, A.TEKLIF_FISNO, A.TEKLIF_ID, A.SIPARIS_NO, A.OLUSTURAN_KULLANICI_ID, ' +
-    'A.IPTAL_NEDEN AS IPTAL_NEDEN, TK.KOD AS TIP_KOD, C.CARI_ISIM, P.FIRMA_UNVAN AS POT_UNVAN, T.TEKLIF_NO AS ESKI_TEKLIF_NO ' +
+    'A.IPTAL_NEDEN AS IPTAL_NEDEN, A.KAPANIS_ACIKLAMA AS KAPANIS_ACIKLAMA, TK.KOD AS TIP_KOD, C.CARI_ISIM, P.FIRMA_UNVAN AS POT_UNVAN, T.TEKLIF_NO AS ESKI_TEKLIF_NO ' +
     'FROM dbo.CRM_AKTIVITE A ' +
     'LEFT JOIN dbo.CRM_AKTIVITE_TIP TK ON TK.TIP_ID = A.AKTIVITE_TIP_ID ' +
     'LEFT JOIN YUCEL..HV_CARI_LISTESI C WITH(NOLOCK) ON C.CARI_KOD = A.CARI_KOD ' +
@@ -528,12 +542,14 @@ begin
     Exit;
   end;
   TipKod := qLoad.FieldByName('TIP_KOD').AsString;
-  DurumKod := '';
   IptalNeden := '';
-  if qLoad.FindField('DURUM') <> nil then
-    DurumKod := Trim(qLoad.FieldByName('DURUM').AsString);
+  KapAcik := '';
+  if (qLoad.FindField('KAPANIS_ACIKLAMA') <> nil) and not qLoad.FieldByName('KAPANIS_ACIKLAMA').IsNull then
+    KapAcik := Trim(qLoad.FieldByName('KAPANIS_ACIKLAMA').AsString);
   if (qLoad.FindField('IPTAL_NEDEN') <> nil) and not qLoad.FieldByName('IPTAL_NEDEN').IsNull then
     IptalNeden := Trim(qLoad.FieldByName('IPTAL_NEDEN').AsString);
+  if KapAcik = '' then
+    KapAcik := IptalNeden;
   if SameText(TipKod, 'TASK') then
   begin
     qLoad.Close;
@@ -620,18 +636,8 @@ begin
   else
     YapanEtiketiGuncelle(qLoad.FieldByName('OLUSTURAN_KULLANICI_ID').AsInteger);
   qLoad.Close;
-  if SameText(DurumKod, 'IPTAL') and (IptalNeden <> '') then
-  begin
-    lblIptalNeden.Visible := True;
-    mmIptalNeden.Visible := True;
-    mmIptalNeden.Text := IptalNeden;
-  end
-  else
-  begin
-    lblIptalNeden.Visible := False;
-    mmIptalNeden.Visible := False;
-    mmIptalNeden.Text := '';
-  end;
+  mmKapanisAciklama.Text := KapAcik;
+  KapanisAciklamaGorunumu;
   EkListele;
   KontrolListesiYukle;
   TarihceYukle;
@@ -643,7 +649,7 @@ begin
   CrmTarihceYukle(qLog, FAktiviteId);
 end;
 
-procedure TfrmCrmAktivite.AktiviteLogKaydet(const IsNew: Boolean; const OldKonu, OldAcik, OldTarStr, OldBitisStr, OldDurAd: string);
+procedure TfrmCrmAktivite.AktiviteLogKaydet(const IsNew: Boolean; const OldKonu, OldAcik, OldKap, OldTarStr, OldBitisStr, OldDurAd: string);
 var
   KulId: Integer;
   YeniBitisStr: string;
@@ -662,6 +668,7 @@ begin
     YeniBitisStr := CrmTarihMetin(dtAktiviteBitis.DateTime);
   CrmLogAlanDegisti(qLogExec, FAktiviteId, 'AKTIVITE', 'KONU_DEGIS', 'Konu', OldKonu, edKonu.Text, KulId);
   CrmLogAlanDegisti(qLogExec, FAktiviteId, 'AKTIVITE', 'ACIKLAMA_DEGIS', 'Aciklama', OldAcik, mmAciklama.Text, KulId);
+  CrmLogAlanDegisti(qLogExec, FAktiviteId, 'AKTIVITE', 'KAPANIS_ACIKLAMA', 'Kapanis aciklama', OldKap, mmKapanisAciklama.Text, KulId);
   CrmLogAlanDegisti(qLogExec, FAktiviteId, 'AKTIVITE', 'TARIH_DEGIS', 'Baslangic Tarihi', OldTarStr,
     CrmTarihMetin(dtAktivite.DateTime), KulId);
   CrmLogAlanDegisti(qLogExec, FAktiviteId, 'AKTIVITE', 'TARIH_DEGIS', 'Bitis Tarihi', OldBitisStr, YeniBitisStr, KulId);
@@ -735,13 +742,14 @@ var
   NewId: Int64;
   Tkod, Dkod: string;
   IsNew: Boolean;
-  OldKonu, OldAcik, OldDurAd, OldTarStr, OldBitisStr: string;
+  OldKonu, OldAcik, OldKap, OldDurAd, OldTarStr, OldBitisStr: string;
   OldDurId: Int64;
 begin
   Result := False;
   IsNew := FAktiviteId <= 0;
   OldKonu := '';
   OldAcik := '';
+  OldKap := '';
   OldDurAd := '';
   OldTarStr := '';
   OldBitisStr := '';
@@ -751,13 +759,15 @@ begin
     qLoad.Close;
     qLoad.Fields.Clear;
     qLoad.SQL.Text :=
-      'SELECT KONU, ACIKLAMA, AKTIVITE_TARIHI, AKTIVITE_BITIS_TARIHI, AKTIVITE_DURUM_ID FROM dbo.CRM_AKTIVITE WHERE AKTIVITE_ID = :ID';
+      'SELECT KONU, ACIKLAMA, KAPANIS_ACIKLAMA, AKTIVITE_TARIHI, AKTIVITE_BITIS_TARIHI, AKTIVITE_DURUM_ID FROM dbo.CRM_AKTIVITE WHERE AKTIVITE_ID = :ID';
     qLoad.ParamByName('ID').AsLargeInt := FAktiviteId;
     qLoad.Open;
     if not qLoad.IsEmpty then
     begin
       OldKonu := qLoad.FieldByName('KONU').AsString;
       OldAcik := qLoad.FieldByName('ACIKLAMA').AsString;
+      if (qLoad.FindField('KAPANIS_ACIKLAMA') <> nil) and not qLoad.FieldByName('KAPANIS_ACIKLAMA').IsNull then
+        OldKap := qLoad.FieldByName('KAPANIS_ACIKLAMA').AsString;
       OldTarStr := CrmTarihMetin(qLoad.FieldByName('AKTIVITE_TARIHI').AsDateTime);
       if (qLoad.FindField('AKTIVITE_BITIS_TARIHI') <> nil) and
         not qLoad.FieldByName('AKTIVITE_BITIS_TARIHI').IsNull then
@@ -801,6 +811,12 @@ begin
     UniMainModule.saHata.Show('TASK tipi yalnizca gorev formundan kullanilir.');
     Exit;
   end;
+  if CrmDurumKapanisAciklamaGerekli(Dkod) and (Trim(mmKapanisAciklama.Text) = '') then
+  begin
+    UniMainModule.saHata.Show('Tamamland' + #$0131 + ' / ' + #304 + 'ptal durumunda kapan' +
+      #$0131 + #$015F + ' a'#231#305'klamas'#305' zorunludur.');
+    Exit;
+  end;
 
   if CrmKontrolTamamlamaGerekli(qLoad, lkDurum.KeyValue, Dkod, False) then
   begin
@@ -813,7 +829,7 @@ begin
   qExec.SQL.Clear;
   if FAktiviteId > 0 then
   begin
-    qExec.SQL.Add('UPDATE dbo.CRM_AKTIVITE SET TIP = :TIP, KONU = :KONU, ACIKLAMA = :ACIKLAMA, CARI_KOD = :CARI_KOD,');
+    qExec.SQL.Add('UPDATE dbo.CRM_AKTIVITE SET TIP = :TIP, KONU = :KONU, ACIKLAMA = :ACIKLAMA, KAPANIS_ACIKLAMA = :KAPACIK, CARI_KOD = :CARI_KOD,');
     qExec.SQL.Add('POTANSIYEL_ID = :PID, AKTIVITE_TARIHI = :AKTIVITE_TARIHI, AKTIVITE_BITIS_TARIHI = :ABITIS, DURUM = :DURUM, ONCELIK = :ONCELIK,');
     qExec.SQL.Add('AKTIVITE_TIP_ID = :TID_REF, AKTIVITE_DURUM_ID = :DID_REF, TEKLIF_ID = :TID_TEK, TEKLIF_FISNO = :TFISNO, SIPARIS_NO = :SIPNO, GUNCELLEME_UTC = SYSUTCDATETIME()');
     qExec.SQL.Add('WHERE AKTIVITE_ID = :ID');
@@ -821,15 +837,19 @@ begin
   end
   else
   begin
-    qExec.SQL.Add('INSERT INTO dbo.CRM_AKTIVITE (TIP, KONU, ACIKLAMA, CARI_KOD, POTANSIYEL_ID, AKTIVITE_TARIHI, AKTIVITE_BITIS_TARIHI, DURUM, ONCELIK, OLUSTURAN_KULLANICI_ID, AKTIVITE_TIP_ID, AKTIVITE_DURUM_ID, TEKLIF_ID, TEKLIF_FISNO, SIPARIS_NO)');
+    qExec.SQL.Add('INSERT INTO dbo.CRM_AKTIVITE (TIP, KONU, ACIKLAMA, KAPANIS_ACIKLAMA, CARI_KOD, POTANSIYEL_ID, AKTIVITE_TARIHI, AKTIVITE_BITIS_TARIHI, DURUM, ONCELIK, OLUSTURAN_KULLANICI_ID, AKTIVITE_TIP_ID, AKTIVITE_DURUM_ID, TEKLIF_ID, TEKLIF_FISNO, SIPARIS_NO)');
     qExec.SQL.Add('OUTPUT INSERTED.AKTIVITE_ID');
-    qExec.SQL.Add('VALUES (:TIP, :KONU, :ACIKLAMA, :CARI_KOD, :PID, :AKTIVITE_TARIHI, :ABITIS, :DURUM, :ONCELIK, :KUL, :TID_REF, :DID_REF, :TID_TEK, :TFISNO, :SIPNO)');
+    qExec.SQL.Add('VALUES (:TIP, :KONU, :ACIKLAMA, :KAPACIK, :CARI_KOD, :PID, :AKTIVITE_TARIHI, :ABITIS, :DURUM, :ONCELIK, :KUL, :TID_REF, :DID_REF, :TID_TEK, :TFISNO, :SIPNO)');
   end;
 
   qExec.ParamByName('TIP').AsString := Tkod;
   qExec.ParamByName('ONCELIK').AsString := OncelikKodFromCombo;
   qExec.ParamByName('KONU').AsString := edKonu.Text;
   qExec.ParamByName('ACIKLAMA').AsString := mmAciklama.Text;
+  if Trim(mmKapanisAciklama.Text) = '' then
+    qExec.ParamByName('KAPACIK').Clear
+  else
+    qExec.ParamByName('KAPACIK').AsString := mmKapanisAciklama.Text;
   if Trim(edCariKod.Text) <> '' then
     qExec.ParamByName('CARI_KOD').AsString := Trim(edCariKod.Text)
   else
@@ -881,7 +901,7 @@ begin
   end;
 
   if FAktiviteId > 0 then
-    AktiviteLogKaydet(IsNew, OldKonu, OldAcik, OldTarStr, OldBitisStr, OldDurAd);
+    AktiviteLogKaydet(IsNew, OldKonu, OldAcik, OldKap, OldTarStr, OldBitisStr, OldDurAd);
 
   UniMainModule.saKaydet.Show('Aktivite kaydedildi.');
   if FAktiviteId > 0 then
