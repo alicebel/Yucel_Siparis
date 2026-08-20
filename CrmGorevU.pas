@@ -102,6 +102,7 @@ type
     procedure lkTeklifCloseUp(Sender: TObject);
     procedure lkDurumCloseUp(Sender: TObject);
     procedure lkDurumChange(Sender: TObject);
+    procedure pgcChange(Sender: TObject);
     procedure saBaglantiDurumConfirm(Sender: TObject);
     procedure grdEkAjaxEvent(Sender: TComponent; EventName: string; Params: TUniStrings);
     procedure btnKontrolKaydetClick(Sender: TObject);
@@ -376,23 +377,36 @@ end;
 procedure TfrmCrmGorev.KapanisAciklamaGorunumu;
 var
   Dkod: string;
+  Gerekli: Boolean;
+  Js: string;
 begin
   Dkod := DurumKodFromLookup;
-  if CrmDurumKapanisAciklamaGerekli(Dkod) then
+  DurumKodunuNetlestir(Dkod);
+  Gerekli := CrmDurumKapanisAciklamaGerekliEx(qLogExec, MevcutDurumId, Dkod);
+
+  if Gerekli then
     lblKapanisAciklama.Caption := CrmKapanisAciklamaEtiket(Dkod)
   else
     lblKapanisAciklama.Caption := 'Kapan' + #$0131 + #$015F + ' a'#231#305'klamas'#305;
+
+  { UniGUI: Visible=False ile baslayan kontroller sonra acilmayabiliyor.
+    Kontroller DFM'de Visible=True; goster/gizle JS setHidden ile. }
   lblKapanisAciklama.Visible := True;
   mmKapanisAciklama.Visible := True;
-  lblKapanisAciklama.Show;
-  mmKapanisAciklama.Show;
-  if (UniSession <> nil) then
+  if UniSession <> nil then
   begin
+    Js := '';
     if lblKapanisAciklama.JSName <> '' then
-      UniSession.AddJS(lblKapanisAciklama.JSName + '.setHidden(false);');
+      Js := Js + lblKapanisAciklama.JSName + '.setHidden(' +
+        LowerCase(BoolToStr(not Gerekli, True)) + ');';
     if mmKapanisAciklama.JSName <> '' then
-      UniSession.AddJS(mmKapanisAciklama.JSName + '.setHidden(false);');
-    UniSession.Synchronize;
+      Js := Js + mmKapanisAciklama.JSName + '.setHidden(' +
+        LowerCase(BoolToStr(not Gerekli, True)) + ');';
+    if Gerekli and (mmKapanisAciklama.JSName <> '') then
+      Js := Js + 'try{' + mmKapanisAciklama.JSName +
+        '.el.dom.scrollIntoView({behavior:"smooth",block:"nearest"});}catch(e){}';
+    if Js <> '' then
+      UniSession.AddJS(Js);
   end;
 end;
 
@@ -539,6 +553,15 @@ end;
 procedure TfrmCrmGorev.lkDurumChange(Sender: TObject);
 begin
   KapanisAciklamaGorunumu;
+end;
+
+procedure TfrmCrmGorev.pgcChange(Sender: TObject);
+begin
+  if pgc.ActivePage = tsKontrol then
+  begin
+    if KapanisAciklamaIste then
+      pgc.ActivePage := tsGenel;
+  end;
 end;
 
 procedure TfrmCrmGorev.YeniGorevState;

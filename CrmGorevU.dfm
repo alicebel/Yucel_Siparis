@@ -30,7 +30,9 @@ object frmCrmGorev: TfrmCrmGorev
       Height = 728
       Hint = ''
       ActivePage = tsGenel
+      Align = alClient
       TabOrder = 0
+      OnChange = pgcChange
       LayoutConfig.Flex = 1
       LayoutConfig.Height = '100%'
       LayoutConfig.Width = '100%'
@@ -87,13 +89,13 @@ object frmCrmGorev: TfrmCrmGorev
             Left = 120
             Top = 44
             Width = 560
-            Height = 120
+            Height = 50
             Hint = ''
             TabOrder = 3
           end
           object lblCari: TUniLabel
             Left = 16
-            Top = 176
+            Top = 106
             Width = 60
             Height = 13
             Hint = ''
@@ -102,7 +104,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object edCariKod: TUniEdit
             Left = 120
-            Top = 172
+            Top = 102
             Width = 340
             Height = 27
             Hint = ''
@@ -111,7 +113,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object btnCariBul: TUniButton
             Left = 470
-            Top = 170
+            Top = 100
             Width = 130
             Height = 30
             Hint = 'Netsis cari listesi'
@@ -131,7 +133,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblCariAd: TUniLabel
             Left = 120
-            Top = 200
+            Top = 130
             Width = 560
             Height = 15
             Hint = ''
@@ -145,7 +147,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblPot: TUniLabel
             Left = 16
-            Top = 220
+            Top = 150
             Width = 55
             Height = 13
             Hint = ''
@@ -154,7 +156,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object edPotId: TUniEdit
             Left = 120
-            Top = 216
+            Top = 146
             Width = 340
             Height = 27
             Hint = ''
@@ -164,7 +166,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object btnPotBul: TUniButton
             Left = 470
-            Top = 214
+            Top = 144
             Width = 130
             Height = 30
             Hint = 'Potansiyel m'#252#351'teri listesi'
@@ -184,7 +186,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblPotUnvan: TUniLabel
             Left = 120
-            Top = 244
+            Top = 174
             Width = 560
             Height = 15
             Hint = ''
@@ -198,7 +200,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblTeklif: TUniLabel
             Left = 16
-            Top = 268
+            Top = 198
             Width = 55
             Height = 13
             Hint = ''
@@ -207,7 +209,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lkTeklif: TUniDBLookupComboBox
             Left = 120
-            Top = 264
+            Top = 194
             Width = 340
             Height = 27
             Hint = ''
@@ -221,7 +223,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object btnTeklifYenile: TUniButton
             Left = 470
-            Top = 262
+            Top = 192
             Width = 130
             Height = 30
             Hint = 'Teklif listesini cariye gore yeniler'
@@ -237,7 +239,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblSiparis: TUniLabel
             Left = 16
-            Top = 304
+            Top = 234
             Width = 95
             Height = 13
             Hint = ''
@@ -246,7 +248,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object edSiparis: TUniEdit
             Left = 120
-            Top = 300
+            Top = 230
             Width = 340
             Height = 27
             Hint = ''
@@ -256,7 +258,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object btnSiparisBul: TUniButton
             Left = 470
-            Top = 298
+            Top = 228
             Width = 130
             Height = 30
             Hint = 'Netsis siparis listesi'
@@ -272,7 +274,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblSiparisTar: TUniLabel
             Left = 120
-            Top = 328
+            Top = 258
             Width = 100
             Height = 15
             Hint = ''
@@ -285,7 +287,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblSiparisAcik: TUniLabel
             Left = 220
-            Top = 328
+            Top = 258
             Width = 460
             Height = 15
             Hint = ''
@@ -298,7 +300,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblGorevTar: TUniLabel
             Left = 16
-            Top = 352
+            Top = 282
             Width = 78
             Height = 13
             Hint = ''
@@ -307,7 +309,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object dtAktivite: TUniDateTimePicker
             Left = 120
-            Top = 348
+            Top = 278
             Width = 280
             Height = 27
             Hint = ''
@@ -322,7 +324,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblSureDakika: TUniLabel
             Left = 410
-            Top = 352
+            Top = 282
             Width = 58
             Height = 13
             Hint = ''
@@ -331,7 +333,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object edSureDakika: TUniEdit
             Left = 480
-            Top = 348
+            Top = 278
             Width = 80
             Height = 27
             Hint = 'Sure dakika; bitis tarihi otomatik hesaplanir'
@@ -341,7 +343,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblBitis: TUniLabel
             Left = 16
-            Top = 388
+            Top = 318
             Width = 82
             Height = 13
             Hint = ''
@@ -350,7 +352,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object dtBitis: TUniDateTimePicker
             Left = 120
-            Top = 384
+            Top = 314
             Width = 280
             Height = 27
             Hint = ''
@@ -365,7 +367,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblOncelik: TUniLabel
             Left = 16
-            Top = 424
+            Top = 354
             Width = 39
             Height = 13
             Hint = ''
@@ -374,7 +376,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object cbOncelik: TUniComboBox
             Left = 120
-            Top = 420
+            Top = 350
             Width = 200
             Height = 27
             Hint = ''
@@ -385,7 +387,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblAtanan: TUniLabel
             Left = 16
-            Top = 460
+            Top = 390
             Width = 37
             Height = 13
             Hint = ''
@@ -394,7 +396,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lkAtanan: TUniDBLookupComboBox
             Left = 120
-            Top = 456
+            Top = 386
             Width = 560
             Height = 27
             Hint = ''
@@ -407,7 +409,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblDurum: TUniLabel
             Left = 16
-            Top = 496
+            Top = 426
             Width = 35
             Height = 13
             Hint = ''
@@ -416,7 +418,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lkDurum: TUniDBLookupComboBox
             Left = 120
-            Top = 492
+            Top = 422
             Width = 560
             Height = 27
             Hint = ''
@@ -431,7 +433,7 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object lblKapanisAciklama: TUniLabel
             Left = 16
-            Top = 536
+            Top = 466
             Width = 110
             Height = 13
             Hint = ''
@@ -445,9 +447,9 @@ object frmCrmGorev: TfrmCrmGorev
           end
           object mmKapanisAciklama: TUniMemo
             Left = 120
-            Top = 532
+            Top = 462
             Width = 560
-            Height = 80
+            Height = 64
             Hint = 'Tamamland'#305' veya '#304'ptal se'#231'ildi'#287'inde zorunludur'
             TabOrder = 31
           end

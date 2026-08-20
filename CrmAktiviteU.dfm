@@ -33,6 +33,7 @@ object frmCrmAktivite: TfrmCrmAktivite
       LayoutConfig.Height = '100%'
       LayoutConfig.Width = '100%'
       TabOrder = 0
+      OnChange = pgcChange
       object tsGenel: TUniTabSheet
         Hint = ''
         Caption = 'Genel'
@@ -420,7 +421,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           end
           object lblOncelik: TUniLabel
             Left = 16
-            Top = 487
+            Top = 548
             Width = 39
             Height = 13
             Hint = ''
@@ -429,7 +430,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           end
           object cbOncelik: TUniComboBox
             Left = 120
-            Top = 483
+            Top = 544
             Width = 200
             Height = 27
             Hint = ''
@@ -440,7 +441,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           end
           object lblYapan: TUniLabel
             Left = 330
-            Top = 487
+            Top = 548
             Width = 32
             Height = 13
             Hint = ''
@@ -449,7 +450,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           end
           object lblYapanDeger: TUniLabel
             Left = 380
-            Top = 487
+            Top = 548
             Width = 220
             Height = 13
             Hint = ''
@@ -462,7 +463,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           end
           object lblKapanisAciklama: TUniLabel
             Left = 16
-            Top = 526
+            Top = 484
             Width = 110
             Height = 13
             Hint = ''
@@ -476,9 +477,9 @@ object frmCrmAktivite: TfrmCrmAktivite
           end
           object mmKapanisAciklama: TUniMemo
             Left = 120
-            Top = 522
+            Top = 480
             Width = 480
-            Height = 70
+            Height = 56
             Hint = 'Tamamland'#305' veya '#304'ptal se'#231'ildi'#287'inde zorunludur'
             TabOrder = 33
           end
@@ -487,7 +488,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           Left = 0
           Top = 520
           Width = 632
-          Height = 180
+          Height = 120
           Hint = ''
           Align = alBottom
           TabOrder = 1

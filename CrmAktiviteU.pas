@@ -98,6 +98,7 @@ type
     procedure edPotIdExit(Sender: TObject);
     procedure lkDurumCloseUp(Sender: TObject);
     procedure lkDurumChange(Sender: TObject);
+    procedure pgcChange(Sender: TObject);
     procedure saBaglantiDurumConfirm(Sender: TObject);
     procedure fuEkCompleted(Sender: TObject; AStream: TFileStream);
     procedure btnEkEkleClick(Sender: TObject);
@@ -382,6 +383,15 @@ begin
   KapanisAciklamaGorunumu;
 end;
 
+procedure TfrmCrmAktivite.pgcChange(Sender: TObject);
+begin
+  if pgc.ActivePage = tsKontrol then
+  begin
+    if KapanisAciklamaIste then
+      pgc.ActivePage := tsGenel;
+  end;
+end;
+
 function frmCrmAktivite: TfrmCrmAktivite;
 begin
   Result := TfrmCrmAktivite(UniMainModule.GetFormInstance(TfrmCrmAktivite));
@@ -477,23 +487,34 @@ end;
 procedure TfrmCrmAktivite.KapanisAciklamaGorunumu;
 var
   Dkod: string;
+  Gerekli: Boolean;
+  Js: string;
 begin
   Dkod := DurumKodFromLookup;
-  if CrmDurumKapanisAciklamaGerekli(Dkod) then
+  DurumKodunuNetlestir(Dkod);
+  Gerekli := CrmDurumKapanisAciklamaGerekliEx(qLogExec, MevcutDurumId, Dkod);
+
+  if Gerekli then
     lblKapanisAciklama.Caption := CrmKapanisAciklamaEtiket(Dkod)
   else
     lblKapanisAciklama.Caption := 'Kapan' + #$0131 + #$015F + ' a'#231#305'klamas'#305;
+
   lblKapanisAciklama.Visible := True;
   mmKapanisAciklama.Visible := True;
-  lblKapanisAciklama.Show;
-  mmKapanisAciklama.Show;
   if UniSession <> nil then
   begin
+    Js := '';
     if lblKapanisAciklama.JSName <> '' then
-      UniSession.AddJS(lblKapanisAciklama.JSName + '.setHidden(false);');
+      Js := Js + lblKapanisAciklama.JSName + '.setHidden(' +
+        LowerCase(BoolToStr(not Gerekli, True)) + ');';
     if mmKapanisAciklama.JSName <> '' then
-      UniSession.AddJS(mmKapanisAciklama.JSName + '.setHidden(false);');
-    UniSession.Synchronize;
+      Js := Js + mmKapanisAciklama.JSName + '.setHidden(' +
+        LowerCase(BoolToStr(not Gerekli, True)) + ');';
+    if Gerekli and (mmKapanisAciklama.JSName <> '') then
+      Js := Js + 'try{' + mmKapanisAciklama.JSName +
+        '.el.dom.scrollIntoView({behavior:"smooth",block:"nearest"});}catch(e){}';
+    if Js <> '' then
+      UniSession.AddJS(Js);
   end;
 end;
 
