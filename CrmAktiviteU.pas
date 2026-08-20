@@ -115,6 +115,7 @@ type
     FPendingDurumId: Int64;
     FBitisTarihiAktif: Boolean;
     FSureGuncelleniyor: Boolean;
+    FKapanisSoruluyor: Boolean;
     FCrmKontrol: TCrmAktiviteKontrolYonetici;
     function SureDakikaDegeri: Integer;
     procedure AktiviteTarihPickerFormat;
@@ -144,7 +145,9 @@ type
     procedure YapanEtiketiGuncelle(AKullaniciId: Integer);
     function TipKodFromLookup: string;
     function DurumKodFromLookup: string;
+    procedure DurumKodunuNetlestir(var ADkod: string);
     procedure KapanisAciklamaGorunumu;
+    function KapanisAciklamaIste: Boolean;
     procedure YukleOncelik;
     function OncelikKodFromCombo: string;
     procedure ComboSetOncelik(const AKod: string);
@@ -163,7 +166,8 @@ implementation
 
 uses
   uniGUIApplication, MainModule, DMU, TmpU, CrmCariSecU, CrmBaglantiDurumU,
-  CrmPotSecU, CrmTeklifBaslikSecU, ServerModule, CrmAktiviteLogU, DateUtils;
+  CrmPotSecU, CrmTeklifBaslikSecU, ServerModule, CrmAktiviteLogU, DateUtils,
+  CrmIptalNedenU;
 
 procedure TfrmCrmAktivite.btnCariBulClick(Sender: TObject);
 begin
@@ -427,6 +431,48 @@ begin
   Result := CrmDurumKodFromLookup(qDurLkp, lkDurum.KeyValue, lkDurum.Text);
 end;
 
+procedure TfrmCrmAktivite.DurumKodunuNetlestir(var ADkod: string);
+var
+  DbKod: string;
+begin
+  if CrmDurumKapanisAciklamaGerekli(ADkod) then
+    Exit;
+  DbKod := CrmDurumKoduOku(qLogExec, MevcutDurumId);
+  if DbKod <> '' then
+    ADkod := DbKod;
+end;
+
+function TfrmCrmAktivite.KapanisAciklamaIste: Boolean;
+var
+  Dkod, Baslik, Bos: string;
+begin
+  Result := False;
+  Dkod := DurumKodFromLookup;
+  DurumKodunuNetlestir(Dkod);
+  if not CrmDurumKapanisAciklamaGerekli(Dkod) then
+    Exit;
+  if Trim(mmKapanisAciklama.Text) <> '' then
+    Exit;
+  Result := True;
+  if FKapanisSoruluyor then
+    Exit;
+  FKapanisSoruluyor := True;
+  Baslik := CrmKapanisAciklamaEtiket(Dkod);
+  Bos := Baslik + ' zorunludur.';
+  TfrmCrmIptalNeden.SorAsync(Baslik, Baslik + ' yaziniz:', Bos, '',
+    procedure(const AMetin: string)
+    begin
+      FKapanisSoruluyor := False;
+      mmKapanisAciklama.Text := AMetin;
+      KapanisAciklamaGorunumu;
+      AktiviteKaydet;
+    end,
+    procedure
+    begin
+      FKapanisSoruluyor := False;
+    end);
+end;
+
 procedure TfrmCrmAktivite.KapanisAciklamaGorunumu;
 var
   Dkod: string;
@@ -509,6 +555,7 @@ begin
   edPotId.Text := '';
   lblPotUnvan.Caption := '';
   FBitisTarihiAktif := False;
+  FKapanisSoruluyor := False;
   CrmDateTimePickerSimdi(dtAktivite);
   CrmDateTimePickerSimdi(dtAktiviteBitis);
   edSureDakika.Text := '';
@@ -819,15 +866,10 @@ begin
 
   Tkod := TipKodFromLookup;
   Dkod := DurumKodFromLookup;
+  DurumKodunuNetlestir(Dkod);
   if SameText(Tkod, 'TASK') then
   begin
     UniMainModule.saHata.Show('TASK tipi yalnizca gorev formundan kullanilir.');
-    Exit;
-  end;
-  if CrmDurumKapanisAciklamaGerekli(Dkod) and (Trim(mmKapanisAciklama.Text) = '') then
-  begin
-    UniMainModule.saHata.Show('Tamamland' + #$0131 + ' / ' + #304 + 'ptal durumunda kapan' +
-      #$0131 + #$015F + ' a'#231#305'klamas'#305' zorunludur.');
     Exit;
   end;
 
@@ -837,6 +879,9 @@ begin
     if not FCrmKontrol.Dogrula then
       Exit;
   end;
+
+  if KapanisAciklamaIste then
+    Exit;
 
   qExec.Close;
   qExec.SQL.Clear;

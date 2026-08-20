@@ -117,6 +117,7 @@ type
     FPendingDurumId: Int64;
     FBitisTarihiAktif: Boolean;
     FSureGuncelleniyor: Boolean;
+    FKapanisSoruluyor: Boolean;
     FCrmKontrol: TCrmAktiviteKontrolYonetici;
     fuEk: TUniFileUpload;
     procedure KontrolSekmesiGoster(Sender: TObject);
@@ -141,7 +142,9 @@ type
     procedure YukleGorev;
     procedure UygulaRotaKilit;
     function DurumKodFromLookup: string;
+    procedure DurumKodunuNetlestir(var ADkod: string);
     procedure KapanisAciklamaGorunumu;
+    function KapanisAciklamaIste: Boolean;
     function GorevTipId: Int64;
     procedure TarihceYukle;
     procedure GorevLogKaydet(const IsNew: Boolean; const OldKonu, OldAcik, OldKap, OldDurAd, OldAktTarStr, OldBitisStr,
@@ -169,7 +172,8 @@ implementation
 uses
   System.DateUtils,
   uniGUIApplication, MainModule, DMU, TmpU, CrmCariSecU, CrmSiparisSecU, CrmBaglantiDurumU,
-  CrmAktiviteLogU, CrmPotSecU, CrmRotaGorevU, CrmIsPlanGorevU, CrmMailU, ServerModule, Main;
+  CrmAktiviteLogU, CrmPotSecU, CrmRotaGorevU, CrmIsPlanGorevU, CrmMailU, ServerModule, Main,
+  CrmIptalNedenU;
 
 procedure TfrmCrmGorev.btnCariBulClick(Sender: TObject);
 var
@@ -324,6 +328,48 @@ end;
 function TfrmCrmGorev.DurumKodFromLookup: string;
 begin
   Result := CrmDurumKodFromLookup(qDurLkp, lkDurum.KeyValue, lkDurum.Text);
+end;
+
+procedure TfrmCrmGorev.DurumKodunuNetlestir(var ADkod: string);
+var
+  DbKod: string;
+begin
+  if CrmDurumKapanisAciklamaGerekli(ADkod) then
+    Exit;
+  DbKod := CrmDurumKoduOku(qLogExec, MevcutDurumId);
+  if DbKod <> '' then
+    ADkod := DbKod;
+end;
+
+function TfrmCrmGorev.KapanisAciklamaIste: Boolean;
+var
+  Dkod, Baslik, Bos: string;
+begin
+  Result := False;
+  Dkod := DurumKodFromLookup;
+  DurumKodunuNetlestir(Dkod);
+  if not CrmDurumKapanisAciklamaGerekli(Dkod) then
+    Exit;
+  if Trim(mmKapanisAciklama.Text) <> '' then
+    Exit;
+  Result := True;
+  if FKapanisSoruluyor then
+    Exit;
+  FKapanisSoruluyor := True;
+  Baslik := CrmKapanisAciklamaEtiket(Dkod);
+  Bos := Baslik + ' zorunludur.';
+  TfrmCrmIptalNeden.SorAsync(Baslik, Baslik + ' yaziniz:', Bos, '',
+    procedure(const AMetin: string)
+    begin
+      FKapanisSoruluyor := False;
+      mmKapanisAciklama.Text := AMetin;
+      KapanisAciklamaGorunumu;
+      GorevKaydet;
+    end,
+    procedure
+    begin
+      FKapanisSoruluyor := False;
+    end);
 end;
 
 procedure TfrmCrmGorev.KapanisAciklamaGorunumu;
@@ -502,6 +548,7 @@ begin
   FSoruSetId := 0;
   FBaslangicTeklifId := 0;
   FBitisTarihiAktif := False;
+  FKapanisSoruluyor := False;
   Caption := 'Yeni G' + #$00F6 + 'rev';
   edKonu.Text := '';
   mmAciklama.Text := '';
@@ -984,6 +1031,7 @@ begin
   end;
 
   Dkod := DurumKodFromLookup;
+  DurumKodunuNetlestir(Dkod);
   Tamam := 0;
   if SameText(Dkod, 'TAMAMLANDI') then
     Tamam := 1;
@@ -992,17 +1040,11 @@ begin
     BaglantiDurumDegerlendir(CRM_KAYNAK_GOREV_TAM);
 
   Dkod := DurumKodFromLookup;
+  DurumKodunuNetlestir(Dkod);
   Tamam := 0;
   if SameText(Dkod, 'TAMAMLANDI') then
     Tamam := 1;
   KapanisAciklamaGorunumu;
-
-  if CrmDurumKapanisAciklamaGerekli(Dkod) and (Trim(mmKapanisAciklama.Text) = '') then
-  begin
-    UniMainModule.saHata.Show('Tamamland' + #$0131 + ' / ' + #304 + 'ptal durumunda kapan' +
-      #$0131 + #$015F + ' a'#231#305'klamas'#305' zorunludur.');
-    Exit;
-  end;
 
   if TeklifIdFromLookup > 0 then
   begin
@@ -1030,6 +1072,9 @@ begin
     if not FCrmKontrol.Dogrula then
       Exit;
   end;
+
+  if KapanisAciklamaIste then
+    Exit;
 
   if FAktiviteId > 0 then
   begin
