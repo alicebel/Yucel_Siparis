@@ -5,7 +5,7 @@ unit CrmBaglantiDurumU;
 interface
 
 uses
-  SysUtils, Variants, DBAccess, Uni;
+  SysUtils, Variants, Data.DB, DBAccess, Uni;
 
 const
   CRM_KAYNAK_TEKLIF     = 'TEKLIF_BAGLANDI';
@@ -26,6 +26,8 @@ function CrmBaglantiKuralGet(AQ: TUniQuery; const AKaynakTip: string): TCrmBagla
 function CrmDurumKapanisMi(AQ: TUniQuery; ADurumId: Int64): Boolean;
 function CrmDurumKoduOku(AQ: TUniQuery; ADurumId: Int64): string;
 function CrmDurumKapanisAciklamaGerekli(const ADurumKod: string): Boolean;
+function CrmDurumKapanisAciklamaGerekliEx(AQ: TUniQuery; ADurumId: Int64;
+  const ADurumKod: string = ''): Boolean;
 function CrmKapanisAciklamaEtiket(const ADurumKod: string): string;
 function CrmDurumKodFromLookup(AQ: TUniQuery; const AKeyValue: Variant; const AComboText: string): string;
 function CrmKaynakTipAciklama(const AKaynakTip: string): string;
@@ -132,6 +134,17 @@ begin
   Result := SameText(Kod, 'TAMAMLANDI') or SameText(Kod, 'IPTAL');
 end;
 
+function CrmDurumKapanisAciklamaGerekliEx(AQ: TUniQuery; ADurumId: Int64;
+  const ADurumKod: string): Boolean;
+var
+  Kod: string;
+begin
+  Kod := CrmDurumKoduNorm(ADurumKod);
+  if not CrmDurumKapanisAciklamaGerekli(Kod) then
+    Kod := CrmDurumKoduOku(AQ, ADurumId);
+  Result := CrmDurumKapanisAciklamaGerekli(Kod);
+end;
+
 function CrmKapanisAciklamaEtiket(const ADurumKod: string): string;
 begin
   if SameText(CrmDurumKoduNorm(ADurumKod), 'IPTAL') then
@@ -145,6 +158,7 @@ var
   Did: Int64;
   Ad, Kod: string;
   P: Integer;
+  BM: TBookmark;
 begin
   Result := '';
   Did := 0;
@@ -152,10 +166,28 @@ begin
     Did := StrToInt64Def(VarToStr(AKeyValue), 0);
   if (AQ <> nil) and AQ.Active and (Did > 0) then
   begin
-    if AQ.Locate('DURUM_ID', Did, []) then
-      Result := Trim(AQ.FieldByName('KOD').AsString)
-    else if AQ.Locate('DURUM_ID', VarToStr(AKeyValue), []) then
-      Result := Trim(AQ.FieldByName('KOD').AsString);
+    BM := AQ.GetBookmark;
+    try
+      AQ.DisableControls;
+      AQ.First;
+      while not AQ.Eof do
+      begin
+        if AQ.FieldByName('DURUM_ID').AsLargeInt = Did then
+        begin
+          Result := Trim(AQ.FieldByName('KOD').AsString);
+          Break;
+        end;
+        AQ.Next;
+      end;
+    finally
+      try
+        if (BM <> nil) and AQ.BookmarkValid(BM) then
+          AQ.GotoBookmark(BM);
+      except
+      end;
+      AQ.FreeBookmark(BM);
+      AQ.EnableControls;
+    end;
     if Result <> '' then
       Exit;
   end;
