@@ -29,11 +29,11 @@ object frmCrmAktivite: TfrmCrmAktivite
       Height = 728
       Hint = ''
       ActivePage = tsGenel
+      OnChange = pgcChange
       LayoutConfig.Flex = 1
       LayoutConfig.Height = '100%'
       LayoutConfig.Width = '100%'
       TabOrder = 0
-      OnChange = pgcChange
       object tsGenel: TUniTabSheet
         Hint = ''
         Caption = 'Genel'
@@ -488,7 +488,7 @@ object frmCrmAktivite: TfrmCrmAktivite
           Left = 0
           Top = 520
           Width = 632
-          Height = 120
+          Height = 180
           Hint = ''
           Align = alBottom
           TabOrder = 1
